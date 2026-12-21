@@ -98,7 +98,7 @@ input[type=text],input[type=search],input[type=number]{font-size:17px}
 .pill{height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;background:var(--fill)}
 .pill.on{background:var(--coral);color:var(--on);font-weight:600}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{flex:1 1 auto;min-width:80px;height:40px;padding:0 10px;border-radius:12px;font-size:14px;font-weight:600;background:var(--fill)}
+.chip{flex:1 1 auto;min-width:64px;height:40px;padding:0 10px;border-radius:12px;font-size:14px;font-weight:600;background:var(--fill)}
 .chip.on{background:var(--sageD);color:#fff}
 .amt{display:flex;align-items:center;justify-content:center;gap:10px}
 .amt input{width:150px;border:0;background:transparent;text-align:center;font-size:44px;font-weight:700;letter-spacing:-1px;outline:none;font-variant-numeric:tabular-nums;padding:0;color:var(--ink)}
@@ -106,6 +106,13 @@ input[type=text],input[type=search],input[type=number]{font-size:17px}
 .ruler{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;border-radius:14px;background:repeating-linear-gradient(90deg,rgba(60,60,67,.35) 0 1px,transparent 1px 10px) left center/100% 18px no-repeat,repeating-linear-gradient(90deg,rgba(60,60,67,.55) 0 2px,transparent 2px 50px) left center/100% 34px no-repeat,var(--fill)}
 .ruler::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:52px;border-radius:4px;background:var(--coralD);box-shadow:0 0 0 4px rgba(255,255,255,.9)}
 .ruler::-moz-range-thumb{width:8px;height:52px;border:0;border-radius:4px;background:var(--coralD)}
+.cnt{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px}
+.cbtn{width:56px;height:56px;border-radius:50%;background:var(--fill);color:var(--coralD);font-size:28px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.cbtn:disabled{opacity:.35}
+.cmid{text-align:center}.cn{font-size:44px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}.cu{font-size:20px;font-weight:600;color:var(--ink2)}
+.rule{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(120,70,40,.08)}
+.rule .r1,.rule .r2{display:flex;gap:6px;align-items:center}.rule .inp{height:40px;font-size:16px}
+.rule .mini{width:40px;height:40px;border-radius:10px;background:var(--fill2);display:flex;align-items:center;justify-content:center;flex:none}
 .mchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mchip{padding:8px 10px;border-radius:12px;background:var(--fill2)}
 .mchip div:first-child{font-size:12px;color:var(--ink2)}
@@ -146,7 +153,7 @@ input[type=text],input[type=search],input[type=number]{font-size:17px}
 <script src="off-data.js"></script>
 <script>
 'use strict';
-const VERSION = '1.5';
+const VERSION = '1.7';
 const KEY = 'daglicht.data.v1';
 // Volgorde van de voedingswaarden in elke vector (per 100 g/ml, of per portie bij recepten)
 const NK = ['kcal','k','e','v','sug','vzv','vez','na','ca','fe','kmg','mg','vitd','b12','c','alc'];
@@ -160,7 +167,75 @@ const MACRO = {
   e: { bg: '#F2F7F6', track: '#D5E2E0', ring: '#7A9B98', ink: '#3F5E59' },
   v: { bg: '#FFF3EF', track: '#FDD5C9', ring: '#F7805F', ink: '#A8492F' }
 };
-const PLURAL = {stuk:'stuks',snee:'sneden',plak:'plakken',glas:'glazen',kop:'koppen',schaaltje:'schaaltjes',eetlepel:'eetlepels',theelepel:'theelepels',handje:'handjes',portie:'porties',boterham:'boterhammen'};
+// Standaardporties: [zoekwoord(en), eenheid, gewicht in g of ml, bron]. Volgorde = voorrang (specifiek vóór algemeen).
+// Een zoekwoord matcht op het begin of einde van een woord in de productnaam. Regels die op het eerste woord van de naam passen gaan voor.
+// '^' = alleen het eerste woord. Gewicht 0 = geen portie.
+const RULE_SRC = { R: 'RIVM Portie-online', V: 'Voedingscentrum', E: 'Eettabel Voedingscentrum (Radboudumc)', Z: 'Eettabel Voedingscentrum (Zaans MC)', G: 'Gezondheidsraad, standaardglas', A: 'afgeleid', U: 'eigen' };
+const DEFAULT_RULES = [
+  ['^melk koffie', '', 0, 'A'], ['rijstwafel', '', 0, 'A'], ['boterkoek', '', 0, 'A'],
+  ['^melk chocolade', 'beker', 200, 'E'], ['spaghetti bolognese', 'opscheplepel', 50, 'E'], ['kipfilet vleeswaar', 'plak', 15, 'V'], ['chocolademelk', 'beker', 200, 'E'], ['jus d orange', 'glas', 150, 'E'],
+  ['watermeloen', 'schijf', 300, 'E'], ['waterijs', 'stuk', 50, 'E'], ['ijs room', 'bolletje', 50, 'E'], ['roomijs', 'bolletje', 50, 'E'],
+  ['appelmoes', 'schaaltje', 200, 'Z'], ['appelstroop', 'boterham', 15, 'E'], ['appelflap', 'stuk', 100, 'Z'], ['appelcarre', 'stuk', 110, 'Z'], ['appeltaart', 'punt', 100, 'E'],
+  ['oliebol', 'stuk', 65, 'E'], ['kaassaus', 'sauslepel', 25, 'E'], ['kaassouffle', 'stuk', 55, 'E'],
+  ['pindakaas', 'boterham', 15, 'E'], ['kaas smeer', 'boterham', 15, 'E'], ['smeerkaas', 'boterham', 15, 'E'], ['leverworst smeer', 'boterham', 15, 'E'], ['smeerleverworst', 'boterham', 15, 'E'],
+  ['broodbeleg', 'boterham', 15, 'E'], ['sandwichspread', 'boterham', 15, 'E'], ['hagelslag', 'boterham', 15, 'E'], ['vlokken chocolade', 'boterham', 15, 'E'],
+  ['chocoladepasta', 'boterham', 15, 'E'], ['pasta chocolade', 'boterham', 15, 'E'], ['jam', 'boterham', 15, 'E'], ['honing', 'boterham', 15, 'E'],
+  ['hamburger', 'stuk', 70, 'E'], ['vleeswaar', 'plak', 15, 'V'], ['boterhamworst', 'plak', 15, 'V'], ['ham', 'plak', 15, 'V'], ['rookvlees', 'plak', 15, 'V'],
+  ['rosbief', 'plak', 15, 'V'], ['fricandeau', 'plak', 15, 'V'], ['salami', 'plak', 15, 'V'], ['cervelaat', 'plak', 15, 'V'], ['kalkoenfilet', 'plak', 15, 'V'], ['leverkaas', 'plak', 15, 'V'],
+  ['kaas', 'plak', 20, 'V'], ['halvarine', 'boterham', 5, 'E'], ['margarine', 'boterham', 5, 'E'], ['boter', 'boterham', 5, 'E'], ['chocolade', 'stukje', 5, 'E'],
+  ['krentenbol', 'stuk', 50, 'R'], ['croissant', 'stuk', 60, 'R'], ['pistolet', 'stuk', 50, 'R'], ['pita', 'stuk', 50, 'R'], ['ciabatta', 'stuk', 50, 'R'], ['mueslibol', 'stuk', 58, 'R'],
+  ['broodje', 'stuk', 50, 'R'], ['bolletje', 'stuk', 50, 'V'], ['brood turks', 'stukje', 45, 'R'], ['kerststol', 'snee', 55, 'R'], ['suikerbrood', 'snee', 45, 'R'], ['stokbrood', 'snee', 10, 'E'],
+  ['roggebrood licht', 'snee', 25, 'R'], ['roggebrood', 'snee', 45, 'R'], ['zuurdesem', 'snee', 50, 'R'], ['witbrood', 'snee', 30, 'R'], ['tarwebrood wit', 'snee', 30, 'R'], ['brood', 'snee', 35, 'R'],
+  ['beschuit', 'stuk', 10, 'E'], ['knackebrod', 'stuk', 10, 'E'], ['cracotte', 'stuk', 5, 'E'], ['cracker', 'stuk', 10, 'E'],
+  ['ontbijtkoek', 'plak', 25, 'E'], ['koek ontbijt', 'plak', 25, 'E'], ['spritskoek', 'stuk', 25, 'E'], ['cake', 'plak', 30, 'E'], ['vlaai', 'punt', 100, 'A'], ['taart', 'punt', 100, 'E'],
+  ['koekje', 'stuk', 10, 'E'], ['biscuit', 'stuk', 5, 'E'], ['bonbon', 'stuk', 15, 'E'], ['drop', 'stuk', 5, 'E'], ['snoep', 'stuk', 5, 'E'], ['chocolademousse', 'bakje', 60, 'E'],
+  ['karnemelk', 'beker', 200, 'E'], ['yoghurtdrank', 'beker', 200, 'E'], ['drinkyoghurt', 'beker', 200, 'E'], ['cappuccino', 'kopje', 125, 'E'], ['koffie', 'kopje', 125, 'E'],
+  ['thee', 'glas', 150, 'E'], ['frisdrank', 'glas', 250, 'E'], ['limonade', 'glas', 250, 'E'], ['water', 'glas', 250, 'E'], ['sap', 'glas', 150, 'E'],
+  ['bier', 'glas', 250, 'G'], ['wijn', 'glas', 100, 'G'], ['melk', 'beker', 200, 'E'],
+  ['kwark', 'schaaltje', 150, 'V'], ['yoghurt', 'schaaltje', 150, 'V'], ['vla', 'schaaltje', 150, 'E'], ['pudding', 'schaaltje', 150, 'E'],
+  ['sinaasappel', 'stuk', 120, 'E'], ['grapefruit', 'stuk', 150, 'E'], ['appel', 'stuk', 150, 'Z'], ['banaan', 'stuk', 100, 'E'], ['bananen', 'stuk', 100, 'E'], ['mandarijn', 'stuk', 55, 'E'], ['kiwi', 'stuk', 75, 'E'],
+  ['peer', 'stuk', 130, 'E'], ['peren', 'stuk', 130, 'E'], ['druiv', 'trosje', 125, 'E'], ['aardbei', 'schaaltje', 100, 'E'], ['mango', 'halve', 130, 'E'], ['meloen', 'schijf', 120, 'E'],
+  ['ananas', 'schijf', 100, 'Z'], ['kersen', 'schaaltje', 160, 'E'], ['avocado', 'stuk', 200, 'Z'],
+  ['fritessaus', 'eetlepel', 20, 'V'], ['mayonaise', 'eetlepel', 20, 'V'], ['jus', 'sauslepel', 25, 'E'], ['saus', 'sauslepel', 25, 'E'],
+  ['aardappelpuree', 'opscheplepel', 50, 'E'], ['aardappelen gebakken', 'opscheplepel', 50, 'E'], ['aardappel', 'stuk', 50, 'E'], ['friet', 'opscheplepel', 50, 'E'], ['patat', 'opscheplepel', 50, 'E'],
+  ['couscous', 'opscheplepel', 30, 'E'], ['rijst zilvervlies', 'opscheplepel', 60, 'E'], ['zilvervliesrijst', 'opscheplepel', 60, 'E'], ['rijst', 'opscheplepel', 55, 'E'],
+  ['macaroni', 'opscheplepel', 45, 'V'], ['spaghetti', 'opscheplepel', 45, 'V'], ['pasta', 'opscheplepel', 45, 'V'], ['bonen', 'opscheplepel', 60, 'E'],
+  ['stamppot', 'opscheplepel', 110, 'E'], ['nasi', 'opscheplepel', 60, 'E'], ['bami', 'opscheplepel', 60, 'E'], ['pizza', 'stuk', 350, 'E'],
+  ['ei kippen', 'stuk', 50, 'E'], ['eieren', 'stuk', 50, 'E'], ['schnitzel', 'portie', 150, 'E'], ['saucijs', 'stuk', 75, 'E'], ['frikandel', 'stuk', 75, 'E'], ['bitterbal', 'stuk', 15, 'E'],
+  ['kipnugget', 'stuk', 20, 'E'], ['kip', 'portie', 100, 'E'], ['gehakt', 'portie', 100, 'E'], ['biefstuk', 'portie', 100, 'E'],
+  ['vissticks', 'stuk', 25, 'E'], ['haring', 'stuk', 75, 'E'], ['zalm', 'portie', 100, 'E'], ['kabeljauw', 'portie', 100, 'E'], ['vis', 'portie', 100, 'E'],
+  ['tahoe', 'plak', 75, 'E'], ['tofu', 'plak', 75, 'E'], ['tempe', 'plak', 75, 'E'], ['worst', 'stukje', 15, 'E'],
+  ['noten', 'handje', 25, 'V'], ['pinda', 'handje', 25, 'V'], ['chips', 'handje', 10, 'E'], ['olie', 'eetlepel', 10, 'V'], ['olijf', 'stuk', 2, 'E']
+];
+const PLURAL = { stuk: 'stuks', stukje: 'stukjes', snee: 'sneden', plak: 'plakken', boterham: 'boterhammen', glas: 'glazen', beker: 'bekers', kopje: 'kopjes', kop: 'koppen',
+  schaaltje: 'schaaltjes', bakje: 'bakjes', bolletje: 'bolletjes', punt: 'punten', opscheplepel: 'opscheplepels', eetlepel: 'eetlepels', theelepel: 'theelepels', sauslepel: 'sauslepels',
+  handje: 'handjes', trosje: 'trosjes', schijf: 'schijven', halve: 'halve', portie: 'porties' };
+const defaultRules = () => DEFAULT_RULES.map(([kw, unit, g, src]) => ({ kw, unit, g, src }));
+let RULE_CACHE = new Map();
+const wmatch = (w, k) => !!w && (w.startsWith(k) || w.endsWith(k));
+function ruleFor(name) {
+  if (RULE_CACHE.has(name)) return RULE_CACHE.get(name);
+  const res = findRule(S.rules, name); RULE_CACHE.set(name, res); return res;
+}
+// Volgorde: 1) eigen regels (van boven naar beneden), 2) standaardregels die op het eerste woord passen, 3) overige standaardregels.
+function findRule(list, name) {
+  const w = norm(name).split(' ').filter(Boolean); let first = null, any = null;
+  const test = (r) => {
+    const raw = String(r.kw || '').trim(); const anchor = raw.startsWith('^');
+    const k = norm(raw.replace(/^\^/, '')).split(' ').filter(Boolean); if (!k.length) return 0;
+    if (!k.slice(1).every((x) => w.some((y) => wmatch(y, x)))) return 0;
+    if (wmatch(w[0], k[0])) return 2;
+    return !anchor && w.some((y) => wmatch(y, k[0])) ? 1 : 0;
+  };
+  for (const r of list) if (r.src === 'U' && test(r)) return r;
+  for (const r of list) {
+    if (r.src === 'U') continue;
+    const t = test(r);
+    if (t === 2) { first = r; break; }
+    if (t === 1 && !any) any = r;
+  }
+  return first || any;
+}
 const TINTS = {
   groen:['#E2EBE8','#3F5E59'], graan:['#FBE5D8','#8A4B2C'], rood:['#FFE2D9','#A8492F'], blauw:['#E6EAE3','#4E5C55'],
   teal:['#DDE9E7','#3A5E5A'], bruin:['#F3E2D5','#7A4A2C'], geel:['#F6ECDA','#6E5428'], paars:['#EFE6E1','#5F4D48'], grijs:['#ECEAE4','#55524C'], indigo:['#FFE6DE','#9C3F28']
@@ -185,6 +260,8 @@ function defaults() {
 }
 let S;
 try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = defaults(); }
+function upgrade() { if (!Array.isArray(S.rules)) S.rules = defaultRules(); if (!S.lastPor) S.lastPor = {}; RULE_CACHE = new Map(); }
+upgrade();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast('Opslaan mislukt: opslag vol of geblokkeerd'); }
@@ -209,10 +286,12 @@ const pad = (n) => String(n).padStart(2, '0');
 const dkey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 function addDays(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dkey(d); }
-function unitLabel(u, n) { return n === 1 || n === 0.5 ? u : (PLURAL[u] || u); }
+function unitLabel(u, n) { return n <= 1 ? u : (PLURAL[u] || u); }
+const cntText = (n) => (n === 0.5 ? '½' : nf1.format(n));
 function amountText(e) {
   if (e.unit === 'portie') return nf1.format(e.amt) + ' ' + (e.amt === 1 || e.amt === 0.5 ? 'portie' : 'porties');
   const base = nf0.format(e.amt) + ' ' + e.unit;
+  if (e.por && e.por.n) return cntText(e.por.n) + ' ' + unitLabel(e.por.label, e.por.n) + ' · ' + base;
   const p = prod(e.key); const por = p ? portionsOf(p)[0] : null;
   if (!por || /\d/.test(por.label)) return base;
   const n = e.amt / por.g;
@@ -266,8 +345,9 @@ const S_off = new Map(); // tijdelijke zoekresultaten Open Food Facts
 function portionsOf(p) {
   if (p.unit === 'portie') return [{ label: '½ portie', g: 0.5 }, { label: '1 portie', g: 1 }, { label: '2 porties', g: 2 }];
   const own = S.portions[p.key];
-  const list = own ? own.slice() : (p.defPor ? [{ label: p.defPor[0], g: p.defPor[1], est: true }] : []);
-  return list;
+  if (own) return own.slice();
+  const r = ruleFor(p.name);
+  return r && r.g > 0 && r.unit ? [{ label: r.unit, g: r.g, rule: true, src: r.src }] : [];
 }
 function sumVec(items) { // items: [{vec, part, f}] f = factor
   const out = new Array(NK.length).fill(null); const part = new Set();
@@ -450,7 +530,9 @@ function nutTable(vec, part, note) {
 function prodRow(key, action, extra) {
   const p = prod(key); if (!p) return '';
   const [ti, ink] = tintFor(p.group);
-  const sub = p.unit === 'portie' ? fmt(p.vec[I.kcal], 'kcal') + ' per portie' : fmt(p.vec[I.kcal], 'kcal') + ' per 100 ' + p.unit;
+  const pc = p.unit === 'portie' ? null : portionsOf(p)[0];
+  const sub = p.unit === 'portie' ? fmt(p.vec[I.kcal], 'kcal') + ' per portie'
+    : pc ? fmt(p.vec[I.kcal] * pc.g / 100, 'kcal') + ' per ' + pc.label + ' (' + nf0.format(pc.g) + ' ' + p.unit + ')' : fmt(p.vec[I.kcal], 'kcal') + ' per 100 ' + p.unit;
   const last = S.last[key];
   const sub2 = last ? ' · laatst ' + (p.unit === 'portie' ? nf1.format(last) + ' portie' : nf0.format(last) + ' ' + p.unit) : '';
   return `<button class="row" data-a="${action}" data-k="${esc(key)}" ${extra || ''}><span class="mono" style="background:${ti};color:${ink}">${esc(p.name[0] || '?')}</span><span class="t"><div>${esc(p.name)}${p.brand ? ' <span class="muted" style="font-weight:400">' + esc(p.brand) + '</span>' : ''}</div><div>${esc(sub + sub2)}</div></span>${S.favs[key] ? '<span class="heart on" aria-label="Favoriet">' + ICON.heartF + '</span>' : ''}</button>`;
@@ -489,6 +571,9 @@ function vInstellingen() {
   <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Dagdoelen</h2>
     <div class="grid2">${[['kcal', 'Energie (kcal)'], ['k', 'Koolhydraten (g)'], ['e', 'Eiwit (g)'], ['v', 'Vet (g)']].map(([k, l]) => `<div class="field"><label for="g-${k}">${l}</label><input class="inp" id="g-${k}" inputmode="numeric" data-ch="goal" data-k="${k}" value="${esc(G[k])}"></div>`).join('')}</div>
     <p class="note" style="margin:0">Je macrodoelen komen samen op ${fmt(mk)} kcal (koolhydraten en eiwit 4 kcal per gram, vet 9).${Math.abs(mk - G.kcal) > G.kcal * 0.05 ? ' Dat wijkt meer dan 5% af van je energiedoel.' : ''}</p></section>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Standaardporties</h2>
+    <p class="note" style="margin:0">${S.rules.length} regels, zoals 1 plak kaas = 20 g en 1 snee brood = 35 g, op basis van RIVM, Voedingscentrum en de Eettabel. Ze gelden voor NEVO- én merkproducten. Een portie die je bij één product instelt, gaat voor.</p>
+    <button class="btn sec" data-a="openRules">Lijst beheren</button></section>
   <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Back-up</h2>
     <p class="note" style="margin:0">Je gegevens staan alleen op dit toestel (${n} ${n === 1 ? 'dag' : 'dagen'}, ${Object.keys(S.recipes).length} ${Object.keys(S.recipes).length === 1 ? 'recept' : 'recepten'}, ${Object.keys(S.custom).length} ${Object.keys(S.custom).length === 1 ? 'eigen product' : 'eigen producten'}). Laatste back-up: ${esc(last)}. Bewaar de back-up bijvoorbeeld in Bestanden of iCloud Drive.</p>
     <div class="btns"><button class="btn" data-a="export">Back-up maken</button><button class="btn sec" data-a="import">Back-up terugzetten</button></div>
@@ -496,7 +581,7 @@ function vInstellingen() {
   <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Bronnen</h2>
     <p class="note" style="margin:0">Nederlands Voedingsstoffenbestand, NEVO-online versie 2025/9.0, Rijksinstituut voor Volksgezondheid en Milieu (RIVM). Licentie: CC BY 4.0. Het RIVM is niet aansprakelijk voor schade door het gebruik van deze gegevens.</p>
     <p class="note" style="margin:0">Merkproducten: Open Food Facts, door de Open Food Facts-bijdragers, beschikbaar onder de Open Database License (ODbL 1.0, opendatacommons.org/licenses/odbl). De meegeleverde selectie bevat Nederlandse producten, opgeschoond op lege, onmogelijke en dubbele waarden, en valt zelf ook onder de ODbL. Deze gegevens worden door gebruikers ingevoerd en kunnen fouten bevatten.</p>
-    <p class="note" style="margin:0">Startporties (zoals 1 snee brood = 35 g) zijn schattingen en per product aan te passen.</p></section>
+    <p class="note" style="margin:0">Standaardporties: RIVM Portie-online, Voedingscentrum, Eettabel van het Voedingscentrum (via Radboudumc en Zaans Medisch Centrum) en Gezondheidsraad.</p></section>
   <section class="card"><button class="btn danger" data-a="wipe">Alle gegevens wissen</button></section>
   <div class="ver">EatMe v${VERSION}</div>`;
 }
@@ -510,7 +595,7 @@ function renderSheet() {
   if (!stack.length) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const s = stack[stack.length - 1];
-  const r = s.type === 'search' ? shSearch(s) : s.type === 'detail' ? shDetail(s) : s.type === 'recipe' ? shRecipe(s) : s.type === 'product' ? shProduct(s) : shPortions(s);
+  const r = s.type === 'search' ? shSearch(s) : s.type === 'detail' ? shDetail(s) : s.type === 'recipe' ? shRecipe(s) : s.type === 'product' ? shProduct(s) : s.type === 'rules' ? shRules(s) : shPortions(s);
   const sameSheet = el.dataset.sid === String(s.sid);
   el.dataset.sid = s.sid;
   el.innerHTML = `<div class="overlay" data-a="overlay" ${sameSheet ? 'style="animation:none"' : ''}><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}" ${sameSheet ? 'style="animation:none"' : ''}>
@@ -558,8 +643,15 @@ function searchResults(s) {
 function detailFor(key, mode, extra) {
   const p = prod(key); if (!p) return null;
   const por = portionsOf(p);
-  const amt = extra && extra.amt != null ? extra.amt : S.last[key] != null ? S.last[key] : p.unit === 'portie' ? 1 : (por[0] ? por[0].g : 100);
-  return newSheet(Object.assign({ type: 'detail', key, mode, amt, m: defaultMoment(), more: false }, extra || {}));
+  const s = newSheet(Object.assign({ type: 'detail', key, mode, m: defaultMoment(), more: false, amode: 'gram', pi: 0, cnt: 1 }, extra || {}));
+  const lp = S.lastPor[key];
+  if (p.unit !== 'portie' && por.length) {
+    if (extra && extra.por) { const i = por.findIndex((c) => c.label === extra.por.label); if (i >= 0) { s.amode = 'aantal'; s.pi = i; s.cnt = extra.por.n; } }
+    else if (!(extra && extra.amt != null) && !(lp && lp.gram)) { s.amode = 'aantal'; const i = lp ? por.findIndex((c) => c.label === lp.label) : -1; s.pi = Math.max(i, 0); s.cnt = i >= 0 ? lp.n : 1; }
+  }
+  if (s.amode === 'aantal') s.amt = s.cnt * por[s.pi].g;
+  else if (s.amt == null) s.amt = S.last[key] != null ? S.last[key] : p.unit === 'portie' ? 1 : (por[0] ? por[0].g : 100);
+  return s;
 }
 function shDetail(s) {
   const p = prod(s.key); if (!p) return { title: 'Product', body: '<div class="empty">Dit product bestaat niet meer.</div>' };
@@ -578,10 +670,12 @@ function shDetail(s) {
       <div style="display:flex;align-items:center;gap:12px"><span class="mono" style="width:44px;height:44px;border-radius:13px;background:${ti};color:${ink}">${esc(p.name[0] || '?')}</span>
         <div style="flex:1;min-width:0"><div class="tiny" style="font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:${ink}">${esc(p.group)}${p.brand ? ' · ' + esc(p.brand) : ''}</div><div style="font-size:20px;font-weight:700;line-height:1.2">${esc(p.name)}</div></div></div>
       <div id="calc">${detailCalc(s, p)}</div>
+      ${!isR && por.length ? `<div class="seg" role="group" aria-label="Invoer">${[['aantal', 'Aantal'], ['gram', p.unit === 'ml' ? 'Milliliter' : 'Gram']].map(([k, l]) => `<button class="${s.amode === k ? 'on' : ''}" data-a="amode" data-v="${k}" aria-pressed="${s.amode === k}">${l}</button>`).join('')}</div>` : ''}
+      ${s.amode === 'aantal' && !isR && por.length ? countBlock(s, p, por) : `
       <div class="amt"><input id="amt" data-in="amt" inputmode="decimal" value="${esc(nf1.format(s.amt).replace(/\./g, ''))}" aria-label="Hoeveelheid in ${isR ? 'porties' : p.unit}"><span style="font-size:17px" class="muted">${isR ? 'portie(s)' : p.unit === 'ml' ? 'ml' : 'gram'}</span></div>
       <input class="ruler" id="ruler" type="range" min="0" max="${max}" step="${isR ? 0.5 : 5}" value="${s.amt}" data-in="ruler" aria-label="Hoeveelheid">
-      <div class="chips">${chips}</div>
-      ${!isR && isReal(p.key) ? `<button class="linkbtn" data-a="portions">${por.length ? 'Porties aanpassen' : 'Portie toevoegen'}${por.some((c) => c.est) ? ' <span class="muted" style="font-weight:400">(startportie is een schatting)</span>' : ''}</button>` : ''}
+      <div class="chips">${chips}</div>`}
+      ${!isR && isReal(p.key) ? `<button class="linkbtn" data-a="portions">${por.length ? 'Portie aanpassen' : 'Portie toevoegen'}${por.length && por[0].rule ? ' <span class="muted" style="font-weight:400">(uit standaardlijst, ' + esc(RULE_SRC[por[0].src] || 'eigen') + ')</span>' : ''}</button>` : ''}
     </div>
     ${s.mode !== 'pick' ? `<div class="field"><span class="lbl">Gegeten als</span><div class="pills">${MOM.map(([k, l]) => `<button class="pill ${s.m === k ? 'on' : ''}" data-a="setM" data-v="${k}" aria-pressed="${s.m === k}">${l}</button>`).join('')}</div></div>` : ''}
     <div><button class="disc ${s.more ? 'open' : ''}" data-a="more" aria-expanded="${s.more}" style="margin-top:0">Meer voedingswaarden ${ICON.down}</button><div id="morebox">${s.more ? nutTable(nutOf(p.vec, p.unit, s.amt), p.part || [], '') : ''}</div></div>
@@ -594,6 +688,14 @@ function shDetail(s) {
     ${p.src === 'NEVO' ? '<p class="note" style="margin:0">Bron: NEVO-online 2025/9.0, RIVM.</p>' : ''}
     ${p.src === 'merk' ? '<p class="note" style="margin:0">Bron: Open Food Facts (ODbL). Waarden zijn door gebruikers ingevoerd; controleer bij twijfel het etiket. Van merkproducten zijn alleen kcal en macro\'s bekend.</p>' : ''}`
   };
+}
+function countBlock(s, p, por) {
+  const c = por[s.pi]; const n = s.cnt;
+  return `<div class="cnt"><button class="cbtn" data-a="cnt" data-n="-0.5" aria-label="Halve minder" ${n <= 0.5 ? 'disabled' : ''}>−</button>
+    <div class="cmid"><div><span class="cn">${cntText(n)}</span> <span class="cu">${esc(unitLabel(c.label, n))}</span></div><div class="small muted">= ${nf0.format(n * c.g)} ${p.unit === 'ml' ? 'ml' : 'gram'}</div></div>
+    <button class="cbtn" data-a="cnt" data-n="0.5" aria-label="Halve meer">+</button></div>
+    <div class="chips" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">${[0.5, 1, 2, 3].map((k) => `<button class="chip ${n === k ? 'on' : ''}" data-a="setCnt" data-v="${k}">${cntText(k)}</button>`).join('')}</div>
+    ${por.length > 1 ? `<div class="pills" role="group" aria-label="Eenheid">${por.map((q, i) => `<button class="pill ${i === s.pi ? 'on' : ''}" data-a="setPor" data-i="${i}" aria-pressed="${i === s.pi}">${esc(q.label)} · ${nf0.format(q.g)} ${p.unit}</button>`).join('')}</div>` : ''}`;
 }
 function detailCalc(s, p) {
   const n = nutOf(p.vec, p.unit, s.amt);
@@ -615,9 +717,40 @@ function shPortions(s) {
   return {
     title: 'Porties',
     right: '<button data-a="savePortions" style="font-weight:600">Bewaar</button>',
-    body: `<p class="note" style="margin:0">${esc(p.name)}. Leg vast hoeveel ${p.unit === 'ml' ? 'milliliter' : 'gram'} een portie is. De eerste portie wordt standaard voorgesteld.</p>
+    body: `<p class="note" style="margin:0">${esc(p.name)}. Leg vast hoeveel ${p.unit === 'ml' ? 'milliliter' : 'gram'} een portie is, bijvoorbeeld 1 plak = 15 g. De eerste portie wordt standaard voorgesteld. Dit gaat voor op de standaardlijst.</p>
     <div class="list">${s.list.map((c, i) => `<div style="display:flex;gap:8px;align-items:center"><input class="inp" style="flex:2" data-in="porL" data-i="${i}" value="${esc(c.label)}" aria-label="Naam portie ${i + 1}" placeholder="bijv. snee"><input class="inp" style="flex:1" inputmode="decimal" data-in="porG" data-i="${i}" value="${esc(c.g)}" aria-label="Gewicht portie ${i + 1}"><span class="small muted">${p.unit}</span><button class="iconbtn" style="color:#D70015" data-a="delPor" data-i="${i}" aria-label="Portie verwijderen">×</button></div>`).join('') || '<div class="empty">Nog geen porties.</div>'}</div>
     <button class="btn sec" data-a="addPor">${ICON.plus} Portie toevoegen</button>`
+  };
+}
+// Standaardporties beheren
+function ruleTestText(s) {
+  if (!s.test || !s.test.trim()) return '';
+  const r = findRule(s.list, s.test);
+  return !r ? 'Geen regel van toepassing: invoer in gram.' : r.g > 0 ? `Valt onder "${esc(r.kw)}": 1 ${esc(r.unit)} = ${nf1.format(r.g)} g/ml` : `Valt onder "${esc(r.kw)}": bewust geen portie.`;
+}
+function ruleRow(r, i, n) {
+  return `<div class="rule"><div class="r1"><input class="inp" style="flex:1" data-in="ruleKw" data-i="${i}" value="${esc(r.kw)}" aria-label="Zoekwoord regel ${i + 1}" placeholder="zoekwoord" autocomplete="off">
+    <button class="mini" data-a="ruleMove" data-i="${i}" data-n="-1" aria-label="Regel omhoog" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mini" data-a="ruleMove" data-i="${i}" data-n="1" aria-label="Regel omlaag" ${i === n - 1 ? 'disabled' : ''}>↓</button></div>
+    <div class="r2"><input class="inp" style="flex:1.4" data-in="ruleUnit" data-i="${i}" value="${esc(r.unit)}" aria-label="Eenheid regel ${i + 1}" placeholder="eenheid" autocomplete="off"><input class="inp" style="flex:1" inputmode="decimal" data-in="ruleG" data-i="${i}" value="${esc(r.g)}" aria-label="Gewicht regel ${i + 1}"><span class="small muted">g/ml</span>
+    <button class="mini" style="color:#D70015" data-a="ruleDel" data-i="${i}" aria-label="Regel ${i + 1} verwijderen">×</button></div>
+    <div class="tiny muted">${r.src === 'U' ? 'Eigen regel, gaat voor op de standaardlijst' : 'Bron: ' + esc(RULE_SRC[r.src] || 'eigen') + (r.edited ? ', aangepast' : '')}</div></div>`;
+}
+function ruleRows(s) {
+  const f = norm(s.f || '');
+  const rows = s.list.map((r, i) => [r, i]).filter(([r]) => !f || norm(r.kw + ' ' + r.unit).includes(f));
+  return rows.map(([r, i]) => ruleRow(r, i, s.list.length)).join('') || '<div class="empty">Geen regels gevonden.</div>';
+}
+function shRules(s) {
+  return {
+    title: 'Standaardporties',
+    right: '<button data-a="saveRules" style="font-weight:600">Bewaar</button>',
+    top: `<label class="search">${ICON.search}<input type="search" id="rf" data-in="ruleF" value="${esc(s.f || '')}" placeholder="Zoek in ${s.list.length} regels" aria-label="Zoek in de lijst" autocomplete="off"></label>`,
+    body: `<p class="note" style="margin:0">Een regel geldt voor elk product waarvan de naam het zoekwoord bevat, aan het begin of einde van een woord. Je eigen regels gaan altijd voor. Daarna wint een standaardregel die op het eerste woord van de naam past, zodat "Broodje kaas" een broodje is en geen plak kaas; verder telt de volgorde van boven naar beneden. Gewicht 0 betekent bewust geen portie. Een portie die je bij één product instelt, gaat altijd voor.</p>
+    <div class="field"><label for="rt">Test een productnaam</label><input class="inp" id="rt" data-in="ruleTest" value="${esc(s.test || '')}" placeholder="bijv. Kaas Goudse 48+" autocomplete="off"><div id="rtres" class="small" style="color:var(--sageD);min-height:18px">${ruleTestText(s)}</div></div>
+    <button class="btn sec" data-a="ruleAdd">${ICON.plus} Regel toevoegen</button>
+    <div class="list" id="rlist">${ruleRows(s)}</div>
+    <button class="btn sec" data-a="ruleReset">Standaardlijst herstellen</button>
+    <p class="note" style="margin:0">Bronnen: RIVM Portie-online (2020, via Nederlands Bakkerij Centrum), Voedingscentrum (Schijf van Vijf-adviezen), Eettabel van het Voedingscentrum via de portielijsten van Radboudumc en Zaans Medisch Centrum, en Gezondheidsraad (standaardglas). Afgeleid: vlaai gelijk aan een punt taart; regels met gewicht 0 voorkomen een verkeerde portie.</p>`
   };
 }
 // Recept samenstellen
@@ -632,7 +765,7 @@ function shRecipe(s) {
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Per portie${t.weight ? ' (' + nf0.format(t.weight / d.portions) + ' g)' : ''}</span><span><span style="font-size:28px;font-weight:700">${fmt(per[I.kcal])}</span> <span class="small muted">kcal</span></span></div>
       <div class="mchips">${[['Koolhydr.', I.k, 'k'], ['Eiwit', I.e, 'e'], ['Vet', I.v, 'v']].map(([l, i, k]) => `<div class="mchip" style="background:${MACRO[k].bg}"><div style="color:${MACRO[k].ink};opacity:.85">${l}</div><div style="color:${MACRO[k].ink}">${fmt(per[i], 'g')}</div></div>`).join('')}</div></div>
     <div class="field"><span class="lbl">Ingrediënten</span><div class="list">${d.ing.map((g, i) => { const [ti, ink] = tintFor(g.group);
-      return `<button class="row" data-a="editIng" data-i="${i}"><span class="mono" style="background:${ti};color:${ink}">${esc(g.name[0] || '?')}</span><span class="t"><div>${esc(g.name)}</div><div>${nf0.format(g.g)} ${g.unit || 'g'}</div></span><span class="n">${fmt((g.vec[I.kcal] || 0) * g.g / 100, 'kcal')}</span></button>`; }).join('') || '<div class="empty">Nog geen ingrediënten.</div>'}</div></div>
+      return `<button class="row" data-a="editIng" data-i="${i}"><span class="mono" style="background:${ti};color:${ink}">${esc(g.name[0] || '?')}</span><span class="t"><div>${esc(g.name)}</div><div>${g.por ? cntText(g.por.n) + ' ' + esc(unitLabel(g.por.label, g.por.n)) + ' · ' : ''}${nf0.format(g.g)} ${g.unit || 'g'}</div></span><span class="n">${fmt((g.vec[I.kcal] || 0) * g.g / 100, 'kcal')}</span></button>`; }).join('') || '<div class="empty">Nog geen ingrediënten.</div>'}</div></div>
     <button class="btn sec" data-a="addIng">${ICON.plus} Ingrediënt toevoegen</button>
     ${s.id ? `<div class="btns"><button class="btn" data-a="logRecipe">Recept loggen</button><button class="btn danger" data-a="delRecipe">Recept verwijderen</button></div>` : ''}
     <p class="note" style="margin:0">Na aanpassen van een recept blijven eerder gelogde maaltijden ongewijzigd.</p>`
@@ -677,10 +810,12 @@ function commitDetail(s) {
   let p = prod(s.key);
   if (p.src === 'off' && p.key.startsWith('off:')) { const id = adoptOff(p); p = prod(id); s.key = id; }
   const amt = Math.round(s.amt * 100) / 100;
+  const por = s.amode === 'aantal' ? (() => { const c = portionsOf(p)[s.pi]; return c ? { label: c.label, g: c.g, n: s.cnt } : null; })() : null;
+  if (isReal(p.key) && p.unit !== 'portie') S.lastPor[p.key] = por ? { label: por.label, n: por.n } : { gram: true };
   if (s.mode === 'pick') {
     const r = [...stack].reverse().find((x) => x.type === 'recipe');
     if (!r) { closeAll(); return; }
-    const ing = Object.assign({ key: p.key, name: p.name, group: p.group, unit: p.unit, g: amt }, snapshot(p));
+    const ing = Object.assign({ key: p.key, name: p.name, group: p.group, unit: p.unit, g: amt, por }, snapshot(p));
     if (s.ingIndex != null) r.draft.ing[s.ingIndex] = ing; else r.draft.ing.push(ing);
     if (isReal(p.key)) { S.last[p.key] = amt; pushRecent(p.key); } save();
     stack.pop(); if (stack[stack.length - 1].type === 'search') stack.pop();
@@ -689,10 +824,11 @@ function commitDetail(s) {
   if (isReal(p.key)) { S.last[p.key] = amt; pushRecent(p.key); }
   if (s.mode === 'edit') {
     const list = entries(UI.date); const e = list.find((x) => x.id === s.entryId);
-    if (e) { e.amt = amt; e.m = s.m; }
+    if (e) { e.amt = amt; e.m = s.m; if (por) e.por = por; else delete e.por; }
     save(); closeAll(); render(); toast('Aangepast'); return;
   }
   const e = Object.assign({ id: nid('e'), key: p.key, name: p.name, group: p.group, m: s.m, amt, unit: p.unit === 'portie' ? 'portie' : p.unit }, snapshot(p));
+  if (por) e.por = por;
   const day = UI.date; (S.days[day] = S.days[day] || []).push(e);
   save(); closeAll(); render();
   toast('Toegevoegd aan ' + MOML[s.m], () => { S.days[day] = entries(day).filter((x) => x.id !== e.id); if (!S.days[day].length) delete S.days[day]; save(); render(); });
@@ -716,7 +852,7 @@ function importData(file) {
     catch (e) { toast('Dit bestand is geen geldige back-up'); return; }
     const n = Object.keys(d.days).length;
     if (!(await ask('Back-up terugzetten met ' + n + (n === 1 ? ' dag' : ' dagen') + '? Je huidige gegevens op dit toestel worden vervangen.', 'Terugzetten', true))) return;
-    S = Object.assign(defaults(), d); save(); render(); toast('Back-up teruggezet');
+    S = Object.assign(defaults(), d); upgrade(); save(); render(); toast('Back-up teruggezet');
   };
   rd.readAsText(file);
 }
@@ -730,7 +866,7 @@ const A = {
   edit: (d) => {
     const e = entries(UI.date).find((x) => x.id === d.id); if (!e) return;
     let s;
-    if (prod(e.key)) s = detailFor(e.key, 'edit', { amt: e.amt, m: e.m, entryId: e.id });
+    if (prod(e.key)) s = detailFor(e.key, 'edit', { amt: e.amt, m: e.m, entryId: e.id, por: e.por || null });
     else { // product verwijderd: bewerk op basis van de opgeslagen waarden
       const tmp = 'off:entry-' + e.id; S_off.set(tmp, { key: tmp, name: e.name, group: e.group || 'Eigen product', unit: e.unit, vec: e.vec, part: e.part, src: 'snap' });
       s = newSheet({ type: 'detail', key: tmp, mode: 'edit', amt: e.amt, m: e.m, entryId: e.id, more: false });
@@ -755,6 +891,15 @@ const A = {
     if (stack[stack.length - 1] === s) rerenderKeep();
   },
   setAmt: (d) => { const s = stack[stack.length - 1]; s.amt = parseFloat(d.v); document.getElementById('amt').value = nf1.format(s.amt).replace(/\./g, ''); const r = document.getElementById('ruler'); if (+r.max < s.amt) r.max = Math.ceil(s.amt / 50) * 50; r.value = s.amt; updateDetailLive(); },
+  amode: (d) => {
+    const s = stack[stack.length - 1]; const por = portionsOf(prod(s.key));
+    if (d.v === 'aantal' && por.length) { s.amode = 'aantal'; s.pi = Math.min(s.pi || 0, por.length - 1); s.cnt = Math.max(0.5, Math.round((s.amt / por[s.pi].g) * 2) / 2 || 1); s.amt = s.cnt * por[s.pi].g; }
+    else s.amode = 'gram';
+    rerenderKeep();
+  },
+  cnt: (d) => { const s = stack[stack.length - 1]; const por = portionsOf(prod(s.key)); s.cnt = Math.max(0.5, Math.min(50, s.cnt + parseFloat(d.n))); s.amt = s.cnt * por[s.pi].g; rerenderKeep(); },
+  setCnt: (d) => { const s = stack[stack.length - 1]; const por = portionsOf(prod(s.key)); s.cnt = parseFloat(d.v); s.amt = s.cnt * por[s.pi].g; rerenderKeep(); },
+  setPor: (d) => { const s = stack[stack.length - 1]; const por = portionsOf(prod(s.key)); s.pi = +d.i; s.amt = s.cnt * por[s.pi].g; rerenderKeep(); },
   setM: (d) => { stack[stack.length - 1].m = d.v; rerenderKeep(); },
   more: () => { const s = stack[stack.length - 1]; s.more = !s.more; rerenderKeep(); },
   fav: () => { const s = stack[stack.length - 1]; if (S.favs[s.key]) delete S.favs[s.key]; else S.favs[s.key] = true; save(); rerenderKeep(); },
@@ -772,8 +917,12 @@ const A = {
     const s = stack[stack.length - 1];
     const list = s.list.map((c) => ({ label: String(c.label).trim(), g: parseNum(c.g) })).filter((c) => c.label && c.g > 0);
     S.portions[s.key] = list; save(); stack.pop();
-    const det = stack[stack.length - 1]; if (det && det.type === 'detail' && list[0] && S.last[det.key] == null) det.amt = list[0].g;
-    renderSheet(); toast('Porties bewaard');
+    const det = stack[stack.length - 1];
+    if (det && det.type === 'detail') {
+      const por = portionsOf(prod(det.key));
+      if (por.length) { det.amode = 'aantal'; det.pi = 0; det.amt = det.cnt * por[0].g; } else det.amode = 'gram';
+    }
+    RULE_CACHE = new Map(); renderSheet(); toast('Portie bewaard');
   },
   // Recepten
   newRecipe: () => openSheet(newSheet({ type: 'recipe', id: null, draft: { name: '', portions: 1, ing: [] }, focus: 'rname' })),
@@ -785,7 +934,7 @@ const A = {
     const s = stack[stack.length - 1]; const g = s.draft.ing[+d.i];
     if (!prod(g.key)) S_off.set('off:ing-' + d.i, { key: 'off:ing-' + d.i, name: g.name, group: g.group, unit: g.unit || 'g', vec: g.vec, part: g.part, src: 'snap' });
     const key = prod(g.key) ? g.key : 'off:ing-' + d.i;
-    const det = newSheet({ type: 'detail', key, mode: 'pick', amt: g.g, m: null, more: false, ingIndex: +d.i });
+    const det = prod(g.key) ? detailFor(key, 'pick', { amt: g.g, m: null, ingIndex: +d.i, por: g.por || null }) : newSheet({ type: 'detail', key, mode: 'pick', amt: g.g, m: null, more: false, ingIndex: +d.i, amode: 'gram' });
     openSheet(det);
   },
   delIng: () => { const det = stack[stack.length - 1]; const r = stack[stack.length - 2]; r.draft.ing.splice(det.ingIndex, 1); stack.pop(); renderSheet(); },
@@ -831,13 +980,24 @@ const A = {
     delete S.custom[s.id]; delete S.favs[s.id]; delete S.portions[s.id]; delete S.last[s.id]; S.recent = S.recent.filter((k) => k !== s.id);
     save(); closeAll(); render(); toast('Product verwijderd');
   },
+  // Standaardporties
+  openRules: () => openSheet(newSheet({ type: 'rules', list: S.rules.map((r) => Object.assign({}, r)), f: '', test: '' })),
+  ruleAdd: () => { const s = stack[stack.length - 1]; s.list.unshift({ kw: '', unit: 'stuk', g: '', src: 'U' }); s.f = ''; s.scroll = 0; renderSheet(); const f = document.querySelector('[data-in="ruleKw"]'); if (f) f.focus(); },
+  ruleDel: (d) => { const s = stack[stack.length - 1]; s.list.splice(+d.i, 1); rerenderKeep(); },
+  ruleMove: (d) => { const s = stack[stack.length - 1]; const i = +d.i, j = i + +d.n; if (j < 0 || j >= s.list.length) return; [s.list[i], s.list[j]] = [s.list[j], s.list[i]]; rerenderKeep(); },
+  ruleReset: async () => { const s = stack[stack.length - 1]; if (!(await ask('De standaardlijst herstellen? Je eigen regels en wijzigingen in deze lijst vervallen. Porties die je per product hebt ingesteld blijven staan.', 'Herstellen', true))) return; s.list = defaultRules(); s.f = ''; rerenderKeep(); },
+  saveRules: () => {
+    const s = stack[stack.length - 1];
+    S.rules = s.list.map((r) => Object.assign({ kw: String(r.kw).trim(), unit: String(r.unit).trim(), g: parseNum(r.g) || 0, src: r.src || 'U' }, r.edited ? { edited: true } : {})).filter((r) => r.kw).map((r) => (r.g > 0 && !r.unit ? Object.assign(r, { unit: 'portie' }) : r));
+    RULE_CACHE = new Map(); save(); stack.pop(); renderSheet(); render(); toast('Standaardporties bewaard');
+  },
   // Instellingen
   export: () => exportData(),
   import: () => document.getElementById('importfile').click(),
   wipe: async () => {
     if (!(await ask('Alle gegevens op dit toestel wissen? Dit kan niet ongedaan worden gemaakt. Maak eerst een back-up als je twijfelt.', 'Wissen', true))) return;
     if (!(await ask('Weet je het zeker? Dagboek, recepten en eigen producten worden gewist.', 'Alles wissen', true))) return;
-    S = defaults(); save(); UI.tab = 'vandaag'; render(); toast('Alle gegevens gewist');
+    S = defaults(); upgrade(); save(); UI.tab = 'vandaag'; render(); toast('Alle gegevens gewist');
   }
 };
 document.addEventListener('click', (ev) => {
@@ -851,6 +1011,9 @@ document.addEventListener('input', (ev) => {
   else if (t === 'amt') { const v = parseNum(el.value); s.amt = v == null ? 0 : Math.max(0, v); const r = document.getElementById('ruler'); if (+r.max < s.amt) r.max = Math.ceil(s.amt / 50) * 50; r.value = s.amt; updateDetailLive(); }
   else if (t === 'ruler') { s.amt = parseFloat(el.value); document.getElementById('amt').value = nf1.format(s.amt).replace(/\./g, ''); updateDetailLive(); }
   else if (t === 'prodq') { UI.prodQ = el.value; const box = document.getElementById('prodlist'); const html = document.createElement('div'); html.innerHTML = vProducten(); box.innerHTML = html.querySelector('#prodlist').innerHTML; }
+  else if (t === 'ruleF') { s.f = el.value; document.getElementById('rlist').innerHTML = ruleRows(s); }
+  else if (t === 'ruleTest') { s.test = el.value; document.getElementById('rtres').innerHTML = ruleTestText(s); }
+  else if (t === 'ruleKw' || t === 'ruleUnit' || t === 'ruleG') { const r = s.list[+el.dataset.i]; r[t === 'ruleKw' ? 'kw' : t === 'ruleUnit' ? 'unit' : 'g'] = el.value; if (r.src !== 'U') r.edited = true; if (s.test) document.getElementById('rtres').innerHTML = ruleTestText(s); }
   else if (t === 'porL') s.list[+el.dataset.i].label = el.value;
   else if (t === 'porG') s.list[+el.dataset.i].g = el.value;
   else if (t === 'rname') s.draft.name = el.value;
