@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EatMe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FDFBF7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>EatMe</title>
+<meta name="claude:search" content="EatMe, een persoonlijk voedingsdagboek voor de iPhone in warme boho-kleuren. Je logt producten uit het Nederlandse NEVO-bestand met hoeveelheid en maaltijdmoment, stelt recepten samen en ziet kcal, koolhydraten, eiwit en vet in ringen. Calorieteller, macrotracker, eetdagboek.">
+<style>
+:root{
+  --ink:#2B2521;--ink2:rgba(64,52,46,.78);--ink3:rgba(64,52,46,.5);--sep:rgba(64,52,46,.12);
+  --fill:rgba(141,169,167,.18);--fill2:rgba(215,217,207,.38);
+  --peach:#F2AF8C;--coral:#FE9375;--sage:#8DA9A7;--sage2:#D7D9CF;--cream:#FDFBF7;--sageD:#55736E;--coralD:#B8503A;
+  --accent:var(--coral);--on:#2B2521;--acc:var(--coralD);
+  --hdr:#2B2521;--hdr2:rgba(64,52,46,.78);
+  --card:#FFFFFF;--radius:28px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--cream);touch-action:manipulation;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;transition:transform .15s ease-out,filter .15s}
+button:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--coralD);outline-offset:2px}
+input[type=text],input[type=search],input[type=number]{font-size:17px}
+.app{max-width:480px;margin:0 auto;padding:calc(var(--safe-t) + 20px) 16px calc(var(--safe-b) + 120px)}
+.hdr{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 4px 18px}
+.hdr::before{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);width:100vw;top:calc(-1 * (var(--safe-t) + 20px));bottom:-96px;background:var(--peach);pointer-events:none}
+.hdr .sub{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--hdr2)}
+.hdr h1{margin:2px 0 0;font-size:34px;font-weight:700;letter-spacing:.37px;color:var(--hdr)}
+.datenav{display:flex;gap:6px}
+.round{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid rgba(184,80,58,.18);box-shadow:0 4px 12px rgba(120,70,40,.18);color:var(--coralD)}
+.card{border-radius:var(--radius);padding:20px;background:var(--card);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid rgba(255,255,255,.7);box-shadow:0 1px 2px rgba(120,70,40,.06),0 8px 24px rgba(120,70,40,.08);border-color:rgba(215,217,207,.7);margin-bottom:16px}
+.card h2{margin:0 0 14px;font-size:20px;font-weight:600}
+.ringwrap{position:relative;width:240px;height:240px;margin:0 auto}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big{font-size:40px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)}.small{font-size:13px}.tiny{font-size:12px}
+.arc{transition:stroke-dasharray .7s cubic-bezier(.34,1.56,.64,1)}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.macro{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:18px;background:var(--mbg);text-align:center}
+.macro .ml{font-size:13px;font-weight:700;color:var(--mink)}
+.macro .tiny{color:var(--mink);opacity:.85}
+.macro .mring{position:relative;width:84px;height:84px}
+.macro .mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.disc{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:10px;padding:0 4px;font-size:15px;font-weight:600;color:var(--acc)}
+.disc svg{transition:transform .25s}.disc.open svg{transform:rotate(180deg)}
+.nut{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15px;padding:4px 4px 0}
+.nut span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.station{display:flex;gap:14px}
+.rail{display:flex;flex-direction:column;align-items:center;width:14px;padding-top:15px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--sage);background:#fff}
+.dot.on{background:var(--coral);border-color:var(--coral)}
+.line{width:2px;flex:1;margin-top:4px;background:var(--sage2)}
+.station:last-child .line{background:transparent}
+.sbody{flex:1;min-width:0;padding-bottom:14px;display:flex;flex-direction:column;gap:8px}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shead b{font-size:15px;font-weight:600;display:block}
+.iconbtn{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--coralD);display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px 10px 10px;border-radius:16px;background:var(--fill2);text-align:left;min-height:56px}
+.row .t{flex:1;min-width:0}
+.row .t div:first-child{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t div+div{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{width:36px;height:36px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.linkbtn{align-self:flex-start;min-height:36px;padding:0 4px;font-size:14px;font-weight:600;color:var(--acc)}
+.fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(var(--safe-b) + 96px);width:60px;height:60px;border-radius:50%;background:var(--coral);color:var(--on);box-shadow:0 10px 24px rgba(184,80,58,.35);display:flex;align-items:center;justify-content:center;z-index:20}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 12px calc(var(--safe-b) + 4px);background:rgba(253,251,247,.85);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border-top:1px solid var(--sep)}
+.tabbar nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px;justify-content:center;font-size:11px;font-weight:500;color:#7A6E68}
+.tab.on{color:var(--coralD);font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:16px;font-size:17px;font-weight:600;color:var(--on);background:var(--coral)}
+.btn.sec{background:var(--fill);color:var(--ink)}
+.btn.danger{background:rgba(255,59,48,.1);color:#D70015}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btns{display:flex;flex-direction:column;gap:10px}
+.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink3)}
+.search input{flex:1;border:0;background:transparent;outline:none;color:var(--ink);min-width:0}
+.seg{display:flex;padding:3px;border-radius:12px;background:var(--fill);gap:2px}
+.seg button{flex:1;height:34px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink)}
+.seg button.on{background:#fff;box-shadow:0 2px 6px rgba(120,70,40,.12)}
+.list{display:flex;flex-direction:column;gap:8px}
+.empty{padding:24px 12px;text-align:center;color:var(--ink2);font-size:15px;line-height:1.4}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;font-weight:600;color:var(--ink2)}
+.inp{height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 12px;outline:none;width:100%;color:var(--ink)}
+.inp:focus{box-shadow:0 0 0 2px var(--coralD)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;background:var(--fill)}
+.pill.on{background:var(--coral);color:var(--on);font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1 1 auto;min-width:80px;height:40px;padding:0 10px;border-radius:12px;font-size:14px;font-weight:600;background:var(--fill)}
+.chip.on{background:var(--sageD);color:#fff}
+.amt{display:flex;align-items:center;justify-content:center;gap:10px}
+.amt input{width:150px;border:0;background:transparent;text-align:center;font-size:44px;font-weight:700;letter-spacing:-1px;outline:none;font-variant-numeric:tabular-nums;padding:0;color:var(--ink)}
+.amt input:focus{background:var(--fill2);border-radius:12px}
+.ruler{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;border-radius:14px;background:repeating-linear-gradient(90deg,rgba(60,60,67,.35) 0 1px,transparent 1px 10px) left center/100% 18px no-repeat,repeating-linear-gradient(90deg,rgba(60,60,67,.55) 0 2px,transparent 2px 50px) left center/100% 34px no-repeat,var(--fill)}
+.ruler::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:52px;border-radius:4px;background:var(--coralD);box-shadow:0 0 0 4px rgba(255,255,255,.9)}
+.ruler::-moz-range-thumb{width:8px;height:52px;border:0;border-radius:4px;background:var(--coralD)}
+.mchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mchip{padding:8px 10px;border-radius:12px;background:var(--fill2)}
+.mchip div:first-child{font-size:12px;color:var(--ink2)}
+.mchip div+div{font-size:17px;font-weight:600}
+.panel{padding:18px;border-radius:22px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:14px}
+.note{font-size:13px;line-height:1.45;color:var(--ink2)}
+.warnbox{padding:10px 12px;border-radius:12px;background:rgba(255,149,0,.12);color:#8A4B00;font-size:13px;line-height:1.4}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
+.sheet{width:100%;max-width:520px;max-height:calc(100% - var(--safe-t) - 24px);display:flex;flex-direction:column;border-radius:28px 28px 0 0;background:rgba(253,251,247,.97);backdrop-filter:blur(40px) saturate(200%);-webkit-backdrop-filter:blur(40px) saturate(200%);animation:up .35s cubic-bezier(.34,1.2,.64,1)}
+.sheet .sh{flex:none;padding:8px 16px 8px;display:flex;flex-direction:column;gap:8px}
+.grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;align-self:center}
+.shbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.shbar h2{margin:0;font-size:20px;font-weight:700;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shbar button{min-width:64px;height:44px;font-size:17px;color:var(--acc)}
+.shbar button:last-child{text-align:right}.shbar button:first-child{text-align:left}
+.sb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(var(--safe-b) + 24px);display:flex;flex-direction:column;gap:16px}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 170px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:rgba(43,37,33,.94);color:#fff;font-size:15px;box-shadow:0 10px 24px rgba(0,0,0,.25);animation:fade .2s;max-width:calc(100% - 32px)}
+.toast button{color:#FFB79F;font-weight:600;min-height:32px}
+.heart.on{color:var(--coralD)}
+.chip-note{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:rgba(255,149,0,.16);color:#8A4B00;font-size:13px;font-weight:600;margin-bottom:12px}
+.dlg{width:calc(100% - 48px);max-width:340px;background:#fff;border-radius:22px;padding:22px 18px 18px;display:flex;flex-direction:column;gap:18px;box-shadow:0 20px 40px rgba(0,0,0,.25);animation:up .25s}
+.dlg p{margin:0;font-size:16px;line-height:1.45;text-align:center}
+.dlgb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dlgb .btn{height:48px;font-size:16px}
+.ver{text-align:center;font-size:12px;color:var(--hdr2);padding:8px}
+@keyframes up{from{transform:translateY(60px);opacity:.5}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="view" class="app"></div>
+<div id="fabwrap"></div>
+<div class="tabbar"><nav id="tabs" aria-label="Hoofdmenu"></nav></div>
+<div id="sheets"></div>
+<div id="toast"></div>
+<div id="dlg"></div>
+<script src="nevo-data.js"></script>
+<script src="off-data.js"></script>
+<script>
+'use strict';
+const VERSION = '1.5';
+const KEY = 'daglicht.data.v1';
+// Volgorde van de voedingswaarden in elke vector (per 100 g/ml, of per portie bij recepten)
+const NK = ['kcal','k','e','v','sug','vzv','vez','na','ca','fe','kmg','mg','vitd','b12','c','alc'];
+const I = Object.fromEntries(NK.map((k, i) => [k, i]));
+const MOM = [['ontbijt','Ontbijt'],['snack1','Snack na ontbijt'],['lunch','Lunch'],['snack2','Snack na lunch'],['diner','Diner'],['snack3','Avondsnack']];
+const MOML = Object.fromEntries(MOM);
+const EXTRA = [['Suikers','sug','g'],['Verzadigd vet','vzv','g'],['Vezels','vez','g'],['Zout','zout','g'],['Calcium','ca','mg'],['IJzer','fe','mg'],['Kalium','kmg','mg'],['Magnesium','mg','mg'],['Vitamine D','vitd','µg'],['Vitamine B12','b12','µg'],['Vitamine C','c','mg'],['Alcohol','alc','g']];
+// Macrokleuren binnen het Boho Peach-palet: lichte tegel, volle ring, donkere tekst
+const MACRO = {
+  k: { bg: '#FEF5EF', track: '#F8DDCD', ring: '#EE9F76', ink: '#8E4F2E' },
+  e: { bg: '#F2F7F6', track: '#D5E2E0', ring: '#7A9B98', ink: '#3F5E59' },
+  v: { bg: '#FFF3EF', track: '#FDD5C9', ring: '#F7805F', ink: '#A8492F' }
+};
+const PLURAL = {stuk:'stuks',snee:'sneden',plak:'plakken',glas:'glazen',kop:'koppen',schaaltje:'schaaltjes',eetlepel:'eetlepels',theelepel:'theelepels',handje:'handjes',portie:'porties',boterham:'boterhammen'};
+const TINTS = {
+  groen:['#E2EBE8','#3F5E59'], graan:['#FBE5D8','#8A4B2C'], rood:['#FFE2D9','#A8492F'], blauw:['#E6EAE3','#4E5C55'],
+  teal:['#DDE9E7','#3A5E5A'], bruin:['#F3E2D5','#7A4A2C'], geel:['#F6ECDA','#6E5428'], paars:['#EFE6E1','#5F4D48'], grijs:['#ECEAE4','#55524C'], indigo:['#FFE6DE','#9C3F28']
+};
+function tintFor(group) {
+  const g = (group || '').toLowerCase();
+  if (/groente|fruit|aardappel|peulvrucht/.test(g)) return TINTS.groen;
+  if (/brood|graan|gebak|koek/.test(g)) return TINTS.graan;
+  if (/vlees|vis|eieren/.test(g)) return TINTS.rood;
+  if (/melk|kaas/.test(g)) return TINTS.blauw;
+  if (/dranken/.test(g)) return TINTS.teal;
+  if (/suiker|snoep|snacks/.test(g)) return TINTS.bruin;
+  if (/vetten|sauzen|noten|beleg/.test(g)) return TINTS.geel;
+  if (/recept/.test(g)) return TINTS.indigo;
+  if (/eigen|open food|merk/.test(g)) return TINTS.grijs;
+  return TINTS.paars;
+}
+
+/* ---------- Opslag ---------- */
+function defaults() {
+  return { v: 1, goals: { kcal: 1856, k: 162, e: 116, v: 82 }, days: {}, custom: {}, portions: {}, last: {}, favs: {}, recent: [], recipes: {}, lastExport: null, seq: 1 };
+}
+let S;
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = defaults(); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('Opslaan mislukt: opslag vol of geblokkeerd'); }
+}
+function nid(p) { return p + (S.seq++).toString(36) + Date.now().toString(36).slice(-3); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------- Hulpfuncties ---------- */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf0 = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 });
+function fmt(v, unit) {
+  if (v == null || isNaN(v)) return 'onbekend';
+  const a = Math.abs(v);
+  const s = unit === 'kcal' ? nf0.format(v) : a >= 100 ? nf0.format(v) : a >= 10 ? nf1.format(v) : a >= 1 ? nf1.format(v) : nf2.format(v);
+  return unit ? s + ' ' + unit : s;
+}
+const parseNum = (s) => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%+]+/g, ' ').trim();
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+function addDays(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dkey(d); }
+function unitLabel(u, n) { return n === 1 || n === 0.5 ? u : (PLURAL[u] || u); }
+function amountText(e) {
+  if (e.unit === 'portie') return nf1.format(e.amt) + ' ' + (e.amt === 1 || e.amt === 0.5 ? 'portie' : 'porties');
+  const base = nf0.format(e.amt) + ' ' + e.unit;
+  const p = prod(e.key); const por = p ? portionsOf(p)[0] : null;
+  if (!por || /\d/.test(por.label)) return base;
+  const n = e.amt / por.g;
+  if (n > 0 && n <= 20 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-6) return (n === 0.5 ? '½' : nf1.format(n)) + ' ' + unitLabel(por.label, n) + ' · ' + base;
+  return base;
+}
+function chipLabel(c, unit) { return (/\d/.test(c.label) ? c.label : '1 ' + c.label) + ' · ' + nf0.format(c.g) + ' ' + unit; }
+const isReal = (key) => /^(n|c|r|o\d)/.test(key);
+const ICON = {
+  plus: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  plusL: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  left: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  heart: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  heartF: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg>',
+  tVandaag: '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="13" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  tRecepten: '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 5.5C5 4.7 5.7 4 6.5 4H12v18H6.5C5.7 22 5 21.3 5 20.5zM21 5.5c0-.8-.7-1.5-1.5-1.5H14v18h5.5c.8 0 1.5-.7 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  tProducten: '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M9 7h12M9 13h12M9 19h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="7" r="1.3" fill="currentColor"/><circle cx="5" cy="13" r="1.3" fill="currentColor"/><circle cx="5" cy="19" r="1.3" fill="currentColor"/></svg>',
+  tInst: '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 8h16M5 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="8" r="2.6" fill="#fff" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="18" r="2.6" fill="#fff" stroke="currentColor" stroke-width="1.8"/></svg>'
+};
+
+/* ---------- Producten ---------- */
+const NEVO_BY = new Map(NEVO.map((d) => ['n' + d[0], d]));
+const OFF_BY = new Map((typeof OFFDB !== 'undefined' ? OFFDB : []).map((d) => ['o' + d[0], d]));
+const NULL12 = new Array(12).fill(null);
+function prod(key) {
+  if (!key) return null;
+  if (key[0] === 'n') {
+    const d = NEVO_BY.get(key); if (!d) return null;
+    return { key, name: d[1], syn: d[2], group: NEVO_GROUPS[d[3]], unit: d[4] ? 'ml' : 'g', vec: d.slice(5, 21), part: [], defPor: d[21], src: 'NEVO' };
+  }
+  if (key.startsWith('off:')) return S_off.get(key) || null;
+  if (key[0] === 'o') {
+    const d = OFF_BY.get(key); if (!d) return null;
+    return { key, name: d[1], brand: d[2], group: 'Merkproduct', unit: 'g', vec: [d[3], d[4], d[5], d[6]].concat(NULL12), part: [], defPor: null, src: 'merk' };
+  }
+  if (key[0] === 'c') {
+    const c = S.custom[key]; if (!c) return null;
+    return { key, name: c.name, brand: c.brand || '', group: c.src === 'off' ? 'Open Food Facts' : 'Eigen product', unit: c.unit || 'g', vec: c.vec, part: [], defPor: null, src: c.src };
+  }
+  if (key[0] === 'r') {
+    const r = S.recipes[key]; if (!r) return null;
+    const t = recipeTotals(r);
+    return { key, name: r.name, group: 'Recept', unit: 'portie', vec: t.per, part: t.part, defPor: null, src: 'recept' };
+  }
+  return null;
+}
+const S_off = new Map(); // tijdelijke zoekresultaten Open Food Facts
+function portionsOf(p) {
+  if (p.unit === 'portie') return [{ label: '½ portie', g: 0.5 }, { label: '1 portie', g: 1 }, { label: '2 porties', g: 2 }];
+  const own = S.portions[p.key];
+  const list = own ? own.slice() : (p.defPor ? [{ label: p.defPor[0], g: p.defPor[1], est: true }] : []);
+  return list;
+}
+function sumVec(items) { // items: [{vec, part, f}] f = factor
+  const out = new Array(NK.length).fill(null); const part = new Set();
+  items.forEach((it) => {
+    (it.part || []).forEach((i) => part.add(i));
+    for (let i = 0; i < NK.length; i++) {
+      const v = it.vec[i];
+      if (v == null) { part.add(i); continue; }
+      out[i] = (out[i] || 0) + v * it.f;
+    }
+  });
+  for (let i = 0; i < NK.length; i++) if (out[i] == null) part.delete(i);
+  return { vec: out, part: [...part] };
+}
+function recipeTotals(r) {
+  const s = sumVec(r.ing.map((g) => ({ vec: g.vec, part: g.part, f: g.g / 100 })));
+  const n = Math.max(r.portions || 1, 0.5);
+  return { tot: s.vec, per: s.vec.map((v) => (v == null ? null : v / n)), part: s.part, weight: r.ing.reduce((a, g) => a + g.g, 0) };
+}
+const factor = (unit, amt) => (unit === 'portie' ? amt : amt / 100);
+const nutOf = (vec, unit, amt) => vec.map((v) => (v == null ? null : v * factor(unit, amt)));
+function extraVal(vec, k) { if (k === 'zout') return vec[I.na] == null ? null : vec[I.na] * 2.5 / 1000; return vec[I[k]]; }
+function extraPart(part, k) { return part.includes(k === 'zout' ? I.na : I[k]); }
+
+/* ---------- Zoeken ---------- */
+let IDX = null, MIDX = null, BRANDW = null;
+function buildIndex() { IDX = NEVO.map((d) => ({ key: 'n' + d[0], name: norm(d[1]), text: norm(d[1] + ' ' + d[2] + ' ' + NEVO_GROUPS[d[3]]) })); }
+function buildMerk() {
+  const cnt = {};
+  MIDX = [...OFF_BY.values()].map((d) => {
+    const b = norm(d[2]); b.split(' ').forEach((w) => { if (w.length > 1) cnt[w] = (cnt[w] || 0) + 1; });
+    return { key: 'o' + d[0], name: norm(d[1]), brand: b, text: norm(d[1] + ' ' + d[2]) };
+  });
+  // Een merkwoord telt alleen als het geen gewoon voedingswoord is (zoals kaas, soep of vers)
+  const food = new Set(); NEVO.forEach((d) => norm(d[1] + ' ' + d[2]).split(' ').forEach((w) => food.add(w)));
+  const stop = new Set(['de', 'het', 'een', 'van', 'en', 'met', 'la', 'le', 'les', 'el', 'the', 'and', 'of', 'to', 'my', 'no', 'or', 'by', 'al', 'di', 'den', 'der', 'bio', 'food', 'pure', 'free', 'farm', 'fit', 'good', 'love', 'fish', 'meat', 'nuts', 'soup', 'tea', 'cup', 'day', 'eat', 'gold', 'best', 'old', 'red', 'cool', 'easy', 'more', 'all', 'land', 'club', 'king', 'deli', 'chef', 'body', 'yum', 'joy', 'we', 'go', 'as', 'co', 'bv', 'st', 'mr', 'dr', 'ja', 'your', 'look', 'huis', 'oma', 'mama', 'boom', 'west', 'sun']);
+  BRANDW = new Set(Object.keys(cnt).filter((w) => cnt[w] >= 20 && w.length >= 2 && !stop.has(w) && !food.has(w)));
+  ['ah', 'albert', 'heijn', 'jumbo', 'plus', 'lidl', 'aldi', 'picnic', 'vomar', 'hoogvliet', 'dirk', 'spar', 'coop', 'ekoplaza', 'gwoon', 'upfront', 'milbona', 'melkan', 'unox', 'knorr', 'venz', 'calve', 'arla', 'danone', 'alpro', 'campina', 'optimel', 'almhof'].forEach((w) => BRANDW.add(w));
+}
+function search(q, opts) {
+  opts = opts || {};
+  const toks = norm(q).split(' ').filter(Boolean); if (!toks.length) return { basis: [], merk: [], merkFirst: false };
+  if (!IDX) buildIndex(); if (!MIDX) buildMerk();
+  const pool = IDX.concat(
+    Object.values(S.custom).map((c) => ({ key: c.id, name: norm(c.name), text: norm(c.name + ' ' + (c.brand || '')) })),
+    opts.noRecipes ? [] : Object.values(S.recipes).map((r) => ({ key: r.id, name: norm(r.name), text: norm(r.name + ' recept') }))
+  );
+  const rec = new Set(S.recent);
+  const merkFirst = toks.some((t) => BRANDW.has(t));
+  const run = (list, isMerk) => {
+    const res = [];
+    for (const it of list) {
+      if (!toks.every((t) => it.text.includes(t))) continue;
+      const nameToks = toks.filter((t) => !(isMerk && it.brand.includes(t)));
+      const first = nameToks[0] || toks[0];
+      let sc = it.name.startsWith(first) ? 0 : (' ' + it.name).includes(' ' + first) ? 4 : 8;
+      if (!nameToks.every((t) => it.name.includes(t))) sc += 3;
+      if (S.favs[it.key]) sc -= 6; if (rec.has(it.key)) sc -= 4; if ('cr'.includes(it.key[0])) sc -= 2;
+      sc += it.name.length / 40;
+      res.push([sc, it.key]);
+    }
+    res.sort((a, b) => a[0] - b[0]);
+    return res.slice(0, 50).map((r) => r[1]);
+  };
+  return { basis: run(pool, false), merk: run(MIDX, true), merkFirst };
+}
+function pushRecent(key) { S.recent = [key].concat(S.recent.filter((k) => k !== key)).slice(0, 30); }
+
+/* ---------- Open Food Facts ---------- */
+async function offSearch(q) {
+  const u = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(q) +
+    '&search_simple=1&action=process&json=1&page_size=24&tagtype_0=countries&tag_contains_0=contains&tag_0=netherlands' +
+    '&fields=code,product_name,product_name_nl,brands,quantity,nutriments';
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(u, { signal: ctl.signal });
+    if (!r.ok) throw new Error('status ' + r.status);
+    const j = await r.json();
+    const out = [];
+    (j.products || []).forEach((p) => {
+      const n = p.nutriments || {};
+      const g = (k, f) => (n[k] == null || n[k] === '' ? null : Number(n[k]) * (f || 1));
+      let kcal = g('energy-kcal_100g'); if (kcal == null && g('energy_100g') != null) kcal = g('energy_100g') / 4.184;
+      const name = (p.product_name_nl || p.product_name || '').trim();
+      if (kcal == null || !name) return;
+      let na = g('sodium_100g', 1000); if (na == null && g('salt_100g') != null) na = g('salt_100g') / 2.5 * 1000;
+      const vec = [kcal, g('carbohydrates_100g'), g('proteins_100g'), g('fat_100g'), g('sugars_100g'), g('saturated-fat_100g'), g('fiber_100g'), na,
+        g('calcium_100g', 1000), g('iron_100g', 1000), g('potassium_100g', 1000), g('magnesium_100g', 1000), g('vitamin-d_100g', 1e6), g('vitamin-b12_100g', 1e6), g('vitamin-c_100g', 1000), null];
+      const key = 'off:' + p.code;
+      S_off.set(key, { key, name, brand: (p.brands || '').split(',')[0].trim(), quantity: p.quantity || '', group: 'Open Food Facts', unit: 'g', vec, part: [], defPor: null, src: 'off', code: p.code });
+      out.push(key);
+    });
+    return out;
+  } finally { clearTimeout(t); }
+}
+function adoptOff(p) { // sla een Open Food Facts-product op als eigen product
+  if (OFF_BY.has('o' + p.code)) return 'o' + p.code;
+  const ex = Object.values(S.custom).find((c) => c.code && c.code === p.code);
+  if (ex) return ex.id;
+  const id = nid('c');
+  S.custom[id] = { id, name: p.name, brand: p.brand, unit: 'g', vec: p.vec, src: 'off', code: p.code };
+  return id;
+}
+
+/* ---------- UI-status ---------- */
+const UI = { tab: 'vandaag', date: dkey(new Date()), dayMore: false, prodSeg: 'eigen', prodQ: '' };
+const stack = []; // open sheets
+
+function tod() { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'ochtend' : h >= 12 && h < 18 ? 'middag' : 'avond'; }
+function applyTod() { /* vast kleurenpalet sinds v1.2 */ }
+function defaultMoment() {
+  const d = new Date(); const h = d.getHours() + d.getMinutes() / 60;
+  return h < 10 ? 'ontbijt' : h < 12 ? 'snack1' : h < 14 ? 'lunch' : h < 17 ? 'snack2' : h < 20 ? 'diner' : 'snack3';
+}
+function dayTitle(k) {
+  const t = dkey(new Date());
+  if (k === t) return 'Vandaag'; if (k === addDays(t, -1)) return 'Gisteren'; if (k === addDays(t, 1)) return 'Morgen';
+  return fromKey(k).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const entries = (k) => S.days[k] || [];
+function dayTotals(k) { return sumVec(entries(k).map((e) => ({ vec: e.vec, part: e.part, f: factor(e.unit, e.amt) }))); }
+
+/* ---------- Render: hoofdschermen ---------- */
+function render() {
+  applyTod();
+  const v = document.getElementById('view');
+  v.innerHTML = UI.tab === 'vandaag' ? vVandaag() : UI.tab === 'recepten' ? vRecepten() : UI.tab === 'producten' ? vProducten() : vInstellingen();
+  document.getElementById('fabwrap').innerHTML = UI.tab === 'vandaag' ? `<button class="fab" data-a="add" aria-label="Product toevoegen">${ICON.plusL}</button>` : '';
+  document.getElementById('tabs').innerHTML = [['vandaag', 'Vandaag', ICON.tVandaag], ['recepten', 'Recepten', ICON.tRecepten], ['producten', 'Producten', ICON.tProducten], ['instellingen', 'Instellingen', ICON.tInst]]
+    .map(([k, l, ic]) => `<button class="tab ${UI.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}" ${UI.tab === k ? 'aria-current="page"' : ''}>${ic}${l}</button>`).join('');
+  renderSheet();
+}
+function ring(val, goal, r, w, size, color, track) {
+  const c = 2 * Math.PI * r; const f = goal > 0 ? Math.min(Math.max(val, 0) / goal, 1) : 0;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/>` +
+    (f > 0 ? `<circle class="arc" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : '') + '</svg>';
+}
+function vVandaag() {
+  const k = UI.date; const T = dayTotals(k); const G = S.goals;
+  const eaten = T.vec[I.kcal] || 0; const left = G.kcal - eaten; const over = left < 0;
+  const macro = (name, key) => {
+    const M = MACRO[key]; const v = T.vec[I[key]] || 0; const g = G[key]; const d = g - v;
+    return `<div class="macro" style="--mbg:${M.bg};--mink:${M.ink}"><div class="ml">${name}</div><div class="mring">${ring(v, g, 36, 9, 84, M.ring, M.track)}<div class="mv" style="color:${M.ink}">${nf0.format(Math.abs(d))} g</div></div><div class="tiny">${d < 0 ? 'boven doel van ' + fmt(g) + ' g' : 'over van ' + fmt(g) + ' g'}</div></div>`;
+  };
+  const backupNote = (() => {
+    const n = Object.keys(S.days).length; if (n < 3) return '';
+    const last = S.lastExport ? (Date.now() - S.lastExport) / 864e5 : 999;
+    return last > 14 ? `<button class="chip-note" data-a="tab" data-v="instellingen">Maak een back-up ${ICON.right}</button>` : '';
+  })();
+  const stations = MOM.map(([m, label]) => {
+    const its = entries(k).filter((e) => e.m === m);
+    const kc = its.reduce((a, e) => a + (e.vec[I.kcal] || 0) * factor(e.unit, e.amt), 0);
+    const grams = its.filter((e) => e.unit !== 'portie').length;
+    return `<div class="station"><div class="rail"><div class="dot ${its.length ? 'on' : ''}"></div><div class="line"></div></div><div class="sbody">
+      <div class="shead"><div><b>${label}</b><span class="small muted">${its.length ? fmt(kc, 'kcal') : 'Nog niets gelogd'}</span></div>
+      <button class="iconbtn" data-a="add" data-m="${m}" aria-label="Toevoegen aan ${label}">${ICON.plus}</button></div>
+      ${its.map((e) => { const p = prod(e.key); const [ti, ink] = tintFor(p ? p.group : e.group);
+        return `<button class="row" data-a="edit" data-id="${e.id}"><span class="mono" style="background:${ti};color:${ink}">${esc(e.name[0] || '?')}</span><span class="t"><div>${esc(e.name)}</div><div>${esc(amountText(e))}</div></span><span class="n">${fmt((e.vec[I.kcal] || 0) * factor(e.unit, e.amt), 'kcal')}</span></button>`; }).join('')}
+      ${grams >= 2 ? `<button class="linkbtn" data-a="mealToRecipe" data-m="${m}">Opslaan als recept</button>` : ''}
+    </div></div>`;
+  }).join('');
+  return `<header class="hdr"><div><div class="sub">${esc(fromKey(k).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+    <h1>${k === dkey(new Date()) ? 'Vandaag' : `<button data-a="today" style="color:inherit;font:inherit;letter-spacing:inherit" aria-label="Terug naar vandaag">${esc(dayTitle(k))}</button>`}</h1></div>
+    <div class="datenav"><button class="round" data-a="day" data-n="-1" aria-label="Vorige dag">${ICON.left}</button><button class="round" data-a="day" data-n="1" aria-label="Volgende dag">${ICON.right}</button></div></header>
+    ${backupNote}
+    <section class="card" aria-label="Dagtotaal">
+      <div class="ringwrap" role="img" aria-label="${fmt(eaten)} van ${fmt(G.kcal)} kcal gegeten">${ring(eaten, G.kcal, 104, 18, 240, over ? '#B8503A' : '#55736E', 'rgba(141,169,167,.22)')}
+        <div class="ringc"><div class="big">${fmt(Math.abs(left), '')}</div><div class="small muted" style="font-weight:600">${over ? 'kcal boven doel' : 'kcal over'}</div></div></div>
+      <div class="small muted" style="text-align:center;margin-top:6px">${fmt(eaten)} van ${fmt(G.kcal)} kcal gegeten</div>
+      <div class="macros">${macro('Koolhydr.', 'k')}${macro('Eiwit', 'e')}${macro('Vet', 'v')}</div>
+      <button class="disc ${UI.dayMore ? 'open' : ''}" data-a="dayMore" aria-expanded="${UI.dayMore}">Meer voedingswaarden ${ICON.down}</button>
+      ${UI.dayMore ? nutTable(T.vec, T.part, 'Bij producten zonder waarde telt die stof niet mee; een ≥ betekent dat het totaal hoger kan liggen.') : ''}
+    </section>
+    <section class="card" aria-label="Dagverloop"><h2>Dagverloop</h2>${stations}</section>
+    <div class="ver">EatMe v${VERSION}</div>`;
+}
+function nutTable(vec, part, note) {
+  return `<div class="nut">${EXTRA.map(([l, k, u]) => `<span>${l}</span><span>${extraPart(part, k) && extraVal(vec, k) != null ? '≥ ' : ''}${fmt(extraVal(vec, k), u)}</span>`).join('')}</div>${note ? `<p class="note" style="margin:10px 4px 0">${note}</p>` : ''}`;
+}
+function prodRow(key, action, extra) {
+  const p = prod(key); if (!p) return '';
+  const [ti, ink] = tintFor(p.group);
+  const sub = p.unit === 'portie' ? fmt(p.vec[I.kcal], 'kcal') + ' per portie' : fmt(p.vec[I.kcal], 'kcal') + ' per 100 ' + p.unit;
+  const last = S.last[key];
+  const sub2 = last ? ' · laatst ' + (p.unit === 'portie' ? nf1.format(last) + ' portie' : nf0.format(last) + ' ' + p.unit) : '';
+  return `<button class="row" data-a="${action}" data-k="${esc(key)}" ${extra || ''}><span class="mono" style="background:${ti};color:${ink}">${esc(p.name[0] || '?')}</span><span class="t"><div>${esc(p.name)}${p.brand ? ' <span class="muted" style="font-weight:400">' + esc(p.brand) + '</span>' : ''}</div><div>${esc(sub + sub2)}</div></span>${S.favs[key] ? '<span class="heart on" aria-label="Favoriet">' + ICON.heartF + '</span>' : ''}</button>`;
+}
+function vRecepten() {
+  const rs = Object.values(S.recipes).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+  return `<header class="hdr"><div><div class="sub">Receptenboek</div><h1>Recepten</h1></div><button class="round" data-a="newRecipe" aria-label="Nieuw recept">${ICON.plus}</button></header>
+  <section class="card">${rs.length ? `<div class="list">${rs.map((r) => { const t = recipeTotals(r);
+    return `<button class="row" data-a="openRecipe" data-k="${r.id}"><span class="mono" style="background:${TINTS.indigo[0]};color:${TINTS.indigo[1]}">${esc(r.name[0] || '?')}</span><span class="t"><div>${esc(r.name)}</div><div>${fmt(t.per[I.kcal], 'kcal')} per portie · ${nf1.format(r.portions)} ${r.portions === 1 ? 'portie' : 'porties'} · ${r.ing.length} ingrediënten</div></span></button>`; }).join('')}</div>`
+    : `<div class="empty">Nog geen recepten.<br>Stel er een samen met de + rechtsboven, of gebruik "Opslaan als recept" bij een maaltijd in je dagverloop.</div>`}
+    <div style="margin-top:14px"><button class="btn" data-a="newRecipe">${ICON.plus} Nieuw recept</button></div></section>`;
+}
+function vProducten() {
+  const q = UI.prodQ;
+  let body;
+  if (q.trim()) {
+    const R = search(q, { noRecipes: true });
+    const blk = (l, ks) => (ks.length ? `<div class="lbl" style="padding:4px 4px 0">${l}</div>` + ks.map((k) => prodRow(k, 'openProd')).join('') : '');
+    const bB = blk('Basis en eigen', R.basis), bM = blk('Merkproducten', R.merk);
+    body = R.basis.length + R.merk.length ? (R.merkFirst ? bM + bB : bB + bM) : `<div class="empty">Niets gevonden voor "${esc(q)}".</div>`;
+  }
+  else if (UI.prodSeg === 'eigen') { const cs = Object.values(S.custom).sort((a, b) => a.name.localeCompare(b.name, 'nl')); body = cs.length ? cs.map((c) => prodRow(c.id, 'openProd')).join('') : `<div class="empty">Nog geen eigen producten.<br>Voeg er een toe vanaf een etiket, of zoek een merkproduct online via Toevoegen.</div>`; }
+  else { const fs = Object.keys(S.favs).filter((k) => prod(k)); body = fs.length ? fs.map((k) => prodRow(k, 'openProd')).join('') : `<div class="empty">Nog geen favorieten.<br>Tik op het hartje bij een product.</div>`; }
+  return `<header class="hdr"><div><div class="sub">NEVO en eigen producten</div><h1>Producten</h1></div><button class="round" data-a="newProduct" aria-label="Nieuw product">${ICON.plus}</button></header>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px">
+    <label class="search">${ICON.search}<input type="search" id="prodq" data-in="prodq" value="${esc(q)}" placeholder="Zoek in alle producten" aria-label="Zoek in alle producten" autocomplete="off"></label>
+    <div class="seg" role="group" aria-label="Weergave">${[['eigen', 'Mijn producten'], ['fav', 'Favorieten']].map(([k, l]) => `<button class="${UI.prodSeg === k ? 'on' : ''}" data-a="prodSeg" data-v="${k}" aria-pressed="${UI.prodSeg === k}">${l}</button>`).join('')}</div>
+    <div class="list" id="prodlist">${body}</div>
+    <button class="btn sec" data-a="newProduct">${ICON.plus} Nieuw product van etiket</button></section>`;
+}
+function vInstellingen() {
+  const G = S.goals; const mk = G.k * 4 + G.e * 4 + G.v * 9;
+  const n = Object.keys(S.days).length;
+  const last = S.lastExport ? new Date(S.lastExport).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) : 'nog nooit';
+  return `<header class="hdr"><div><div class="sub">EatMe</div><h1>Instellingen</h1></div></header>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Dagdoelen</h2>
+    <div class="grid2">${[['kcal', 'Energie (kcal)'], ['k', 'Koolhydraten (g)'], ['e', 'Eiwit (g)'], ['v', 'Vet (g)']].map(([k, l]) => `<div class="field"><label for="g-${k}">${l}</label><input class="inp" id="g-${k}" inputmode="numeric" data-ch="goal" data-k="${k}" value="${esc(G[k])}"></div>`).join('')}</div>
+    <p class="note" style="margin:0">Je macrodoelen komen samen op ${fmt(mk)} kcal (koolhydraten en eiwit 4 kcal per gram, vet 9).${Math.abs(mk - G.kcal) > G.kcal * 0.05 ? ' Dat wijkt meer dan 5% af van je energiedoel.' : ''}</p></section>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Back-up</h2>
+    <p class="note" style="margin:0">Je gegevens staan alleen op dit toestel (${n} ${n === 1 ? 'dag' : 'dagen'}, ${Object.keys(S.recipes).length} ${Object.keys(S.recipes).length === 1 ? 'recept' : 'recepten'}, ${Object.keys(S.custom).length} ${Object.keys(S.custom).length === 1 ? 'eigen product' : 'eigen producten'}). Laatste back-up: ${esc(last)}. Bewaar de back-up bijvoorbeeld in Bestanden of iCloud Drive.</p>
+    <div class="btns"><button class="btn" data-a="export">Back-up maken</button><button class="btn sec" data-a="import">Back-up terugzetten</button></div>
+    <input type="file" id="importfile" accept="application/json,.json" hidden data-ch="importfile"></section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Bronnen</h2>
+    <p class="note" style="margin:0">Nederlands Voedingsstoffenbestand, NEVO-online versie 2025/9.0, Rijksinstituut voor Volksgezondheid en Milieu (RIVM). Licentie: CC BY 4.0. Het RIVM is niet aansprakelijk voor schade door het gebruik van deze gegevens.</p>
+    <p class="note" style="margin:0">Merkproducten: Open Food Facts, door de Open Food Facts-bijdragers, beschikbaar onder de Open Database License (ODbL 1.0, opendatacommons.org/licenses/odbl). De meegeleverde selectie bevat Nederlandse producten, opgeschoond op lege, onmogelijke en dubbele waarden, en valt zelf ook onder de ODbL. Deze gegevens worden door gebruikers ingevoerd en kunnen fouten bevatten.</p>
+    <p class="note" style="margin:0">Startporties (zoals 1 snee brood = 35 g) zijn schattingen en per product aan te passen.</p></section>
+  <section class="card"><button class="btn danger" data-a="wipe">Alle gegevens wissen</button></section>
+  <div class="ver">EatMe v${VERSION}</div>`;
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(s) { stack.push(s); renderSheet(); }
+function closeSheet() { stack.pop(); renderSheet(); }
+function closeAll() { stack.length = 0; renderSheet(); }
+function renderSheet() {
+  const el = document.getElementById('sheets');
+  if (!stack.length) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
+  document.body.style.overflow = 'hidden';
+  const s = stack[stack.length - 1];
+  const r = s.type === 'search' ? shSearch(s) : s.type === 'detail' ? shDetail(s) : s.type === 'recipe' ? shRecipe(s) : s.type === 'product' ? shProduct(s) : shPortions(s);
+  const sameSheet = el.dataset.sid === String(s.sid);
+  el.dataset.sid = s.sid;
+  el.innerHTML = `<div class="overlay" data-a="overlay" ${sameSheet ? 'style="animation:none"' : ''}><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}" ${sameSheet ? 'style="animation:none"' : ''}>
+    <div class="sh"><div class="grab"></div><div class="shbar"><button data-a="${stack.length > 1 ? 'back' : 'close'}">${stack.length > 1 ? 'Terug' : 'Sluiten'}</button><h2>${esc(r.title)}</h2>${r.right || '<span style="min-width:64px"></span>'}</div>${r.top || ''}</div>
+    <div class="sb" id="sb">${r.body}</div></div></div>`;
+  if (sameSheet && s.scroll) document.getElementById('sb').scrollTop = s.scroll;
+  if (s.focus) { const f = document.getElementById(s.focus); if (f) { f.focus(); s.focus = null; } }
+}
+let SID = 1;
+const newSheet = (o) => Object.assign({ sid: SID++ }, o);
+function rerenderKeep() { const sb = document.getElementById('sb'); if (sb && stack.length) stack[stack.length - 1].scroll = sb.scrollTop; renderSheet(); }
+
+// Zoeken / kiezen
+function shSearch(s) {
+  return {
+    title: s.mode === 'pick' ? 'Ingrediënt kiezen' : 'Toevoegen' + (s.m ? ' aan ' + MOML[s.m] : ''),
+    top: `<label class="search">${ICON.search}<input type="search" id="sq" data-in="sq" value="${esc(s.q)}" placeholder="Zoek product${s.mode === 'pick' ? '' : ' of recept'}" aria-label="Zoeken" autocomplete="off"></label>
+      ${s.q.trim() ? '' : `<div class="seg" role="group" aria-label="Lijst">${(s.mode === 'pick' ? [['recent', 'Recent'], ['fav', 'Favorieten'], ['eigen', 'Mijn producten']] : [['recent', 'Recent'], ['fav', 'Favorieten'], ['rec', 'Recepten'], ['eigen', 'Mijn producten']]).map(([k, l]) => `<button class="${s.seg === k ? 'on' : ''}" data-a="seg" data-v="${k}" aria-pressed="${s.seg === k}">${l}</button>`).join('')}</div>`}`,
+    body: `<div class="list" id="results">${searchResults(s)}</div>`
+  };
+}
+function searchResults(s) {
+  const pick = s.mode === 'pick';
+  const filt = (k) => prod(k) && !(pick && k[0] === 'r');
+  let keys, empty;
+  if (s.q.trim()) {
+    const R = search(s.q, { noRecipes: pick });
+    const basis = R.basis.filter(filt), merk = R.merk.filter(filt);
+    const bB = basis.length ? '<div class="lbl" style="padding:4px 4px 0">Basis en eigen</div>' + basis.map((k) => prodRow(k, 'pickProd')).join('') : '';
+    const bM = merk.length ? '<div class="lbl" style="padding:4px 4px 0">Merkproducten</div>' + merk.map((k) => prodRow(k, 'pickProd')).join('') : '';
+    keys = basis.concat(merk);
+    empty = `Niets gevonden in NEVO, merkproducten en je eigen producten.`;
+    const offBlock = s.off && s.off.q === s.q ? (s.off.loading ? '<div class="empty">Zoeken in Open Food Facts…</div>' : s.off.err ? `<div class="empty">${esc(s.off.err)}</div>` :
+      (s.off.res.length ? '<div class="lbl" style="padding:8px 4px 0">Open Food Facts</div>' + s.off.res.map((k) => prodRow(k, 'pickProd')).join('') : '<div class="empty">Geen merkproducten gevonden.</div>')) : '';
+    const offBtn = norm(s.q).length >= 3 && !(s.off && s.off.q === s.q) ? `<button class="btn sec" data-a="offSearch">${ICON.search} Zoek merkproducten online</button>` : '';
+    return (keys.length ? (R.merkFirst ? bM + bB : bB + bM) : `<div class="empty">${empty}</div>`) + offBtn + offBlock;
+  }
+  if (s.seg === 'recent') { keys = S.recent.filter(filt); empty = 'Nog niets gelogd. Zoek hierboven een product.'; }
+  else if (s.seg === 'fav') { keys = Object.keys(S.favs).filter(filt); empty = 'Nog geen favorieten. Tik op het hartje bij een product.'; }
+  else if (s.seg === 'rec') { keys = Object.keys(S.recipes); empty = 'Nog geen recepten. Maak ze aan op het tabblad Recepten.'; }
+  else { keys = Object.keys(S.custom); empty = 'Nog geen eigen producten.'; }
+  return keys.length ? keys.map((k) => prodRow(k, 'pickProd')).join('') : `<div class="empty">${empty}</div>`;
+}
+// Product kiezen: hoeveelheid en moment
+function detailFor(key, mode, extra) {
+  const p = prod(key); if (!p) return null;
+  const por = portionsOf(p);
+  const amt = extra && extra.amt != null ? extra.amt : S.last[key] != null ? S.last[key] : p.unit === 'portie' ? 1 : (por[0] ? por[0].g : 100);
+  return newSheet(Object.assign({ type: 'detail', key, mode, amt, m: defaultMoment(), more: false }, extra || {}));
+}
+function shDetail(s) {
+  const p = prod(s.key); if (!p) return { title: 'Product', body: '<div class="empty">Dit product bestaat niet meer.</div>' };
+  const isR = p.unit === 'portie';
+  const [ti, ink] = tintFor(p.group);
+  const por = portionsOf(p);
+  const chips = (isR ? por.map((c) => [c.label, c.g]) : por.map((c) => [chipLabel(c, p.unit), c.g]).concat([['100 ' + p.unit, 100]]))
+    .map(([l, g]) => `<button class="chip ${Math.abs(s.amt - g) < 1e-9 ? 'on' : ''}" data-a="setAmt" data-v="${g}">${esc(l)}</button>`).join('');
+  const max = isR ? 6 : Math.max(400, Math.ceil((Math.max(...por.map((c) => c.g), 0) * 3) / 50) * 50, Math.ceil(s.amt / 50) * 50);
+  const right = s.mode !== 'pick' && isReal(p.key) ? `<button class="heart ${S.favs[p.key] ? 'on' : ''}" data-a="fav" aria-label="${S.favs[p.key] ? 'Verwijder uit favorieten' : 'Voeg toe aan favorieten'}" aria-pressed="${!!S.favs[p.key]}" style="min-width:64px;display:flex;justify-content:flex-end;align-items:center">${S.favs[p.key] ? ICON.heartF : ICON.heart}</button>` : '';
+  const action = s.mode === 'edit' ? 'Opslaan' : s.mode === 'pick' ? 'Toevoegen aan recept' : 'Toevoegen aan ' + MOML[s.m];
+  return {
+    title: s.mode === 'edit' ? 'Aanpassen' : p.src === 'off' ? 'Merkproduct' : 'Hoeveelheid',
+    right,
+    body: `<div class="panel">
+      <div style="display:flex;align-items:center;gap:12px"><span class="mono" style="width:44px;height:44px;border-radius:13px;background:${ti};color:${ink}">${esc(p.name[0] || '?')}</span>
+        <div style="flex:1;min-width:0"><div class="tiny" style="font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:${ink}">${esc(p.group)}${p.brand ? ' · ' + esc(p.brand) : ''}</div><div style="font-size:20px;font-weight:700;line-height:1.2">${esc(p.name)}</div></div></div>
+      <div id="calc">${detailCalc(s, p)}</div>
+      <div class="amt"><input id="amt" data-in="amt" inputmode="decimal" value="${esc(nf1.format(s.amt).replace(/\./g, ''))}" aria-label="Hoeveelheid in ${isR ? 'porties' : p.unit}"><span style="font-size:17px" class="muted">${isR ? 'portie(s)' : p.unit === 'ml' ? 'ml' : 'gram'}</span></div>
+      <input class="ruler" id="ruler" type="range" min="0" max="${max}" step="${isR ? 0.5 : 5}" value="${s.amt}" data-in="ruler" aria-label="Hoeveelheid">
+      <div class="chips">${chips}</div>
+      ${!isR && isReal(p.key) ? `<button class="linkbtn" data-a="portions">${por.length ? 'Porties aanpassen' : 'Portie toevoegen'}${por.some((c) => c.est) ? ' <span class="muted" style="font-weight:400">(startportie is een schatting)</span>' : ''}</button>` : ''}
+    </div>
+    ${s.mode !== 'pick' ? `<div class="field"><span class="lbl">Gegeten als</span><div class="pills">${MOM.map(([k, l]) => `<button class="pill ${s.m === k ? 'on' : ''}" data-a="setM" data-v="${k}" aria-pressed="${s.m === k}">${l}</button>`).join('')}</div></div>` : ''}
+    <div><button class="disc ${s.more ? 'open' : ''}" data-a="more" aria-expanded="${s.more}" style="margin-top:0">Meer voedingswaarden ${ICON.down}</button><div id="morebox">${s.more ? nutTable(nutOf(p.vec, p.unit, s.amt), p.part || [], '') : ''}</div></div>
+    <div class="btns"><button class="btn" data-a="commit" ${s.amt > 0 ? '' : 'disabled'}>${esc(action)}</button>
+      ${s.mode === 'edit' ? '<button class="btn danger" data-a="delEntry">Verwijderen</button>' : ''}
+      ${s.ingIndex != null ? '<button class="btn danger" data-a="delIng">Ingrediënt verwijderen</button>' : ''}
+      ${p.src === 'eigen' || p.src === 'off' ? (s.mode !== 'pick' && p.key[0] === 'c' ? '<button class="btn sec" data-a="editProduct">Product bewerken</button>' : '') : ''}
+      ${p.src === 'recept' && s.mode !== 'edit' ? '<button class="btn sec" data-a="openRecipeFromDetail">Recept bekijken</button>' : ''}</div>
+    ${p.src === 'off' && p.key.startsWith('off:') ? '<p class="note" style="margin:0">Bij toevoegen wordt dit product opgeslagen onder Mijn producten, zodat je het daarna ook offline kunt gebruiken. Controleer de waarden met het etiket: Open Food Facts wordt door gebruikers ingevuld.</p>' : ''}
+    ${p.src === 'NEVO' ? '<p class="note" style="margin:0">Bron: NEVO-online 2025/9.0, RIVM.</p>' : ''}
+    ${p.src === 'merk' ? '<p class="note" style="margin:0">Bron: Open Food Facts (ODbL). Waarden zijn door gebruikers ingevoerd; controleer bij twijfel het etiket. Van merkproducten zijn alleen kcal en macro\'s bekend.</p>' : ''}`
+  };
+}
+function detailCalc(s, p) {
+  const n = nutOf(p.vec, p.unit, s.amt);
+  const part = p.part || [];
+  const cell = (l, i, k) => `<div class="mchip" style="background:${MACRO[k].bg}"><div style="color:${MACRO[k].ink};opacity:.85">${l}</div><div style="color:${MACRO[k].ink}">${part.includes(i) && n[i] != null ? '≥ ' : ''}${fmt(n[i], 'g')}</div></div>`;
+  return `<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px"><span class="small muted">${p.unit === 'portie' ? 'Per ' + nf1.format(s.amt) + ' portie(s)' : 'Voor ' + nf0.format(s.amt) + ' ' + p.unit}</span><span><span style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums">${fmt(n[I.kcal])}</span> <span class="small muted">kcal</span></span></div>
+    <div class="mchips">${cell('Koolhydr.', I.k, 'k')}${cell('Eiwit', I.e, 'e')}${cell('Vet', I.v, 'v')}</div>`;
+}
+function updateDetailLive() {
+  const s = stack[stack.length - 1]; const p = prod(s.key);
+  document.getElementById('calc').innerHTML = detailCalc(s, p);
+  if (s.more) document.getElementById('morebox').innerHTML = nutTable(nutOf(p.vec, p.unit, s.amt), p.part || [], '');
+  document.querySelectorAll('[data-a="setAmt"]').forEach((b) => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.v) - s.amt) < 1e-9));
+  const c = document.querySelector('[data-a="commit"]'); if (c) c.disabled = !(s.amt > 0);
+}
+// Porties beheren
+function shPortions(s) {
+  const p = prod(s.key);
+  return {
+    title: 'Porties',
+    right: '<button data-a="savePortions" style="font-weight:600">Bewaar</button>',
+    body: `<p class="note" style="margin:0">${esc(p.name)}. Leg vast hoeveel ${p.unit === 'ml' ? 'milliliter' : 'gram'} een portie is. De eerste portie wordt standaard voorgesteld.</p>
+    <div class="list">${s.list.map((c, i) => `<div style="display:flex;gap:8px;align-items:center"><input class="inp" style="flex:2" data-in="porL" data-i="${i}" value="${esc(c.label)}" aria-label="Naam portie ${i + 1}" placeholder="bijv. snee"><input class="inp" style="flex:1" inputmode="decimal" data-in="porG" data-i="${i}" value="${esc(c.g)}" aria-label="Gewicht portie ${i + 1}"><span class="small muted">${p.unit}</span><button class="iconbtn" style="color:#D70015" data-a="delPor" data-i="${i}" aria-label="Portie verwijderen">×</button></div>`).join('') || '<div class="empty">Nog geen porties.</div>'}</div>
+    <button class="btn sec" data-a="addPor">${ICON.plus} Portie toevoegen</button>`
+  };
+}
+// Recept samenstellen
+function shRecipe(s) {
+  const d = s.draft; const t = recipeTotals(d);
+  const per = t.per;
+  return {
+    title: s.id ? 'Recept' : 'Nieuw recept',
+    right: '<button data-a="saveRecipe" style="font-weight:600">Bewaar</button>',
+    body: `<div class="field"><label for="rname">Naam</label><input class="inp" id="rname" data-in="rname" value="${esc(d.name)}" placeholder="bijv. Overnight oats" autocomplete="off"></div>
+    <div class="field"><span class="lbl">Aantal porties</span><div style="display:flex;align-items:center;gap:12px"><button class="iconbtn" data-a="rport" data-n="-0.5" aria-label="Minder porties">−</button><span style="font-size:22px;font-weight:700;min-width:48px;text-align:center" id="rportv">${nf1.format(d.portions)}</span><button class="iconbtn" data-a="rport" data-n="0.5" aria-label="Meer porties">${ICON.plus}</button></div></div>
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Per portie${t.weight ? ' (' + nf0.format(t.weight / d.portions) + ' g)' : ''}</span><span><span style="font-size:28px;font-weight:700">${fmt(per[I.kcal])}</span> <span class="small muted">kcal</span></span></div>
+      <div class="mchips">${[['Koolhydr.', I.k, 'k'], ['Eiwit', I.e, 'e'], ['Vet', I.v, 'v']].map(([l, i, k]) => `<div class="mchip" style="background:${MACRO[k].bg}"><div style="color:${MACRO[k].ink};opacity:.85">${l}</div><div style="color:${MACRO[k].ink}">${fmt(per[i], 'g')}</div></div>`).join('')}</div></div>
+    <div class="field"><span class="lbl">Ingrediënten</span><div class="list">${d.ing.map((g, i) => { const [ti, ink] = tintFor(g.group);
+      return `<button class="row" data-a="editIng" data-i="${i}"><span class="mono" style="background:${ti};color:${ink}">${esc(g.name[0] || '?')}</span><span class="t"><div>${esc(g.name)}</div><div>${nf0.format(g.g)} ${g.unit || 'g'}</div></span><span class="n">${fmt((g.vec[I.kcal] || 0) * g.g / 100, 'kcal')}</span></button>`; }).join('') || '<div class="empty">Nog geen ingrediënten.</div>'}</div></div>
+    <button class="btn sec" data-a="addIng">${ICON.plus} Ingrediënt toevoegen</button>
+    ${s.id ? `<div class="btns"><button class="btn" data-a="logRecipe">Recept loggen</button><button class="btn danger" data-a="delRecipe">Recept verwijderen</button></div>` : ''}
+    <p class="note" style="margin:0">Na aanpassen van een recept blijven eerder gelogde maaltijden ongewijzigd.</p>`
+  };
+}
+// Eigen product
+const PFIELDS = [['kcal', 'Energie (kcal)', true], ['k', 'Koolhydraten (g)', true], ['sug', 'waarvan suikers (g)'], ['e', 'Eiwit (g)', true], ['v', 'Vet (g)', true], ['vzv', 'waarvan verzadigd (g)'], ['vez', 'Vezels (g)'], ['zout', 'Zout (g)']];
+function shProduct(s) {
+  const d = s.draft;
+  const kc = parseNum(d.kcal), k = parseNum(d.k) || 0, e = parseNum(d.e) || 0, v = parseNum(d.v) || 0, vz = parseNum(d.vez) || 0;
+  const calc = k * 4 + e * 4 + v * 9 + vz * 2;
+  const warn = kc != null && kc > 20 && Math.abs(calc - kc) > kc * 0.15 ? `<div class="warnbox">De macro's komen samen op ongeveer ${fmt(calc)} kcal, terwijl je ${fmt(kc)} kcal invult. Controleer het etiket op een tikfout.</div>` : '';
+  return {
+    title: s.id ? 'Product bewerken' : 'Nieuw product',
+    right: '<button data-a="saveProduct" style="font-weight:600">Bewaar</button>',
+    body: `<div class="field"><label for="pname">Naam</label><input class="inp" id="pname" data-in="pf" data-k="name" value="${esc(d.name)}" placeholder="bijv. Volkoren wrap" autocomplete="off"></div>
+    <div class="field"><label for="pbrand">Merk (optioneel)</label><input class="inp" id="pbrand" data-in="pf" data-k="brand" value="${esc(d.brand)}" autocomplete="off"></div>
+    <div class="field"><span class="lbl">Waarden per</span><div class="seg">${['g', 'ml'].map((u) => `<button class="${d.unit === u ? 'on' : ''}" data-a="punit" data-v="${u}" aria-pressed="${d.unit === u}">100 ${u}</button>`).join('')}</div></div>
+    <div class="grid2">${PFIELDS.map(([k, l, req]) => `<div class="field"><label for="pf-${k}">${l}${req ? '' : ''}</label><input class="inp" id="pf-${k}" inputmode="decimal" data-in="pf" data-k="${k}" value="${esc(d[k])}"></div>`).join('')}</div>
+    <div id="pwarn">${warn}</div>
+    <p class="note" style="margin:0">Vul de waarden per 100 ${d.unit} over van het etiket. Lege velden worden als onbekend opgeslagen.</p>
+    ${s.id ? '<button class="btn danger" data-a="delProduct">Product verwijderen</button>' : ''}`
+  };
+}
+
+/* ---------- Acties ---------- */
+function ask(msg, ok, danger) {
+  return new Promise((res) => {
+    const el = document.getElementById('dlg');
+    el.innerHTML = `<div class="overlay" style="align-items:center;z-index:70"><div class="dlg" role="alertdialog" aria-modal="true" aria-label="Bevestigen"><p>${esc(msg)}</p><div class="dlgb"><button class="btn sec" data-r="0">Annuleren</button><button class="btn ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button></div></div></div>`;
+    el.querySelectorAll('[data-r]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); el.innerHTML = ''; res(b.dataset.r === '1'); }; });
+    el.querySelector('[data-r="1"]').focus();
+  });
+}
+function toast(msg, undo) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? '<button data-a="undo">Ongedaan maken</button>' : ''}</div>`;
+  toast.undo = undo || null; clearTimeout(toast.t); toast.t = setTimeout(() => { el.innerHTML = ''; toast.undo = null; }, 4500);
+}
+function snapshot(p) { return { vec: p.vec.slice(), part: (p.part || []).slice() }; }
+function commitDetail(s) {
+  let p = prod(s.key);
+  if (p.src === 'off' && p.key.startsWith('off:')) { const id = adoptOff(p); p = prod(id); s.key = id; }
+  const amt = Math.round(s.amt * 100) / 100;
+  if (s.mode === 'pick') {
+    const r = [...stack].reverse().find((x) => x.type === 'recipe');
+    if (!r) { closeAll(); return; }
+    const ing = Object.assign({ key: p.key, name: p.name, group: p.group, unit: p.unit, g: amt }, snapshot(p));
+    if (s.ingIndex != null) r.draft.ing[s.ingIndex] = ing; else r.draft.ing.push(ing);
+    if (isReal(p.key)) { S.last[p.key] = amt; pushRecent(p.key); } save();
+    stack.pop(); if (stack[stack.length - 1].type === 'search') stack.pop();
+    renderSheet(); return;
+  }
+  if (isReal(p.key)) { S.last[p.key] = amt; pushRecent(p.key); }
+  if (s.mode === 'edit') {
+    const list = entries(UI.date); const e = list.find((x) => x.id === s.entryId);
+    if (e) { e.amt = amt; e.m = s.m; }
+    save(); closeAll(); render(); toast('Aangepast'); return;
+  }
+  const e = Object.assign({ id: nid('e'), key: p.key, name: p.name, group: p.group, m: s.m, amt, unit: p.unit === 'portie' ? 'portie' : p.unit }, snapshot(p));
+  const day = UI.date; (S.days[day] = S.days[day] || []).push(e);
+  save(); closeAll(); render();
+  toast('Toegevoegd aan ' + MOML[s.m], () => { S.days[day] = entries(day).filter((x) => x.id !== e.id); if (!S.days[day].length) delete S.days[day]; save(); render(); });
+}
+function exportData() {
+  const name = 'eatme-backup-' + dkey(new Date()) + '.json';
+  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+  const done = () => { S.lastExport = Date.now(); save(); render(); toast('Back-up gemaakt'); };
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).then(done).catch(() => {}); return; }
+  } catch (e) { /* valt terug op downloaden */ }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); done();
+}
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let d;
+    try { d = JSON.parse(rd.result); if (!d || d.v !== 1 || typeof d.days !== 'object') throw new Error('geen geldige back-up'); }
+    catch (e) { toast('Dit bestand is geen geldige back-up'); return; }
+    const n = Object.keys(d.days).length;
+    if (!(await ask('Back-up terugzetten met ' + n + (n === 1 ? ' dag' : ' dagen') + '? Je huidige gegevens op dit toestel worden vervangen.', 'Terugzetten', true))) return;
+    S = Object.assign(defaults(), d); save(); render(); toast('Back-up teruggezet');
+  };
+  rd.readAsText(file);
+}
+
+const A = {
+  tab: (d) => { UI.tab = d.v; window.scrollTo(0, 0); render(); },
+  day: (d) => { UI.date = addDays(UI.date, +d.n); render(); },
+  today: () => { UI.date = dkey(new Date()); render(); },
+  dayMore: () => { UI.dayMore = !UI.dayMore; render(); },
+  add: (d) => { openSheet(newSheet({ type: 'search', mode: 'add', m: d.m || null, q: '', seg: S.recent.length ? 'recent' : 'fav', focus: S.recent.length ? null : 'sq' })); },
+  edit: (d) => {
+    const e = entries(UI.date).find((x) => x.id === d.id); if (!e) return;
+    let s;
+    if (prod(e.key)) s = detailFor(e.key, 'edit', { amt: e.amt, m: e.m, entryId: e.id });
+    else { // product verwijderd: bewerk op basis van de opgeslagen waarden
+      const tmp = 'off:entry-' + e.id; S_off.set(tmp, { key: tmp, name: e.name, group: e.group || 'Eigen product', unit: e.unit, vec: e.vec, part: e.part, src: 'snap' });
+      s = newSheet({ type: 'detail', key: tmp, mode: 'edit', amt: e.amt, m: e.m, entryId: e.id, more: false });
+    }
+    openSheet(s);
+  },
+  close: () => closeAll(),
+  back: () => closeSheet(),
+  overlay: (d, el, ev) => { if (ev.target === el) closeAll(); },
+  seg: (d) => { stack[stack.length - 1].seg = d.v; renderSheet(); },
+  pickProd: (d) => {
+    const s = stack[stack.length - 1];
+    const det = detailFor(d.k, s.mode === 'pick' ? 'pick' : 'add', s.m ? { m: s.m } : null);
+    if (det) openSheet(det);
+  },
+  offSearch: async () => {
+    const s = stack[stack.length - 1]; const q = s.q;
+    if (!navigator.onLine) { s.off = { q, err: 'Geen internetverbinding. Online zoeken werkt alleen met internet.', res: [] }; rerenderKeep(); return; }
+    s.off = { q, loading: true, res: [] }; rerenderKeep();
+    try { const res = await offSearch(q); s.off = { q, res }; }
+    catch (e) { s.off = { q, res: [], err: 'Open Food Facts reageert niet. Probeer het later opnieuw.' }; }
+    if (stack[stack.length - 1] === s) rerenderKeep();
+  },
+  setAmt: (d) => { const s = stack[stack.length - 1]; s.amt = parseFloat(d.v); document.getElementById('amt').value = nf1.format(s.amt).replace(/\./g, ''); const r = document.getElementById('ruler'); if (+r.max < s.amt) r.max = Math.ceil(s.amt / 50) * 50; r.value = s.amt; updateDetailLive(); },
+  setM: (d) => { stack[stack.length - 1].m = d.v; rerenderKeep(); },
+  more: () => { const s = stack[stack.length - 1]; s.more = !s.more; rerenderKeep(); },
+  fav: () => { const s = stack[stack.length - 1]; if (S.favs[s.key]) delete S.favs[s.key]; else S.favs[s.key] = true; save(); rerenderKeep(); },
+  commit: () => commitDetail(stack[stack.length - 1]),
+  delEntry: () => {
+    const s = stack[stack.length - 1]; const day = UI.date; const list = entries(day); const idx = list.findIndex((x) => x.id === s.entryId); if (idx < 0) return;
+    const [e] = list.splice(idx, 1); if (!list.length) delete S.days[day]; save(); closeAll(); render();
+    toast(e.name + ' verwijderd', () => { (S.days[day] = S.days[day] || []).splice(idx, 0, e); save(); render(); });
+  },
+  undo: () => { if (toast.undo) { toast.undo(); toast.undo = null; document.getElementById('toast').innerHTML = ''; } },
+  portions: () => { const s = stack[stack.length - 1]; const p = prod(s.key); openSheet(newSheet({ type: 'portions', key: p.key, list: portionsOf(p).map((c) => ({ label: c.label, g: c.g })) })); },
+  addPor: () => { const s = stack[stack.length - 1]; s.list.push({ label: '', g: '' }); s.focus = null; rerenderKeep(); const ins = document.querySelectorAll('[data-in="porL"]'); if (ins.length) ins[ins.length - 1].focus(); },
+  delPor: (d) => { const s = stack[stack.length - 1]; s.list.splice(+d.i, 1); rerenderKeep(); },
+  savePortions: () => {
+    const s = stack[stack.length - 1];
+    const list = s.list.map((c) => ({ label: String(c.label).trim(), g: parseNum(c.g) })).filter((c) => c.label && c.g > 0);
+    S.portions[s.key] = list; save(); stack.pop();
+    const det = stack[stack.length - 1]; if (det && det.type === 'detail' && list[0] && S.last[det.key] == null) det.amt = list[0].g;
+    renderSheet(); toast('Porties bewaard');
+  },
+  // Recepten
+  newRecipe: () => openSheet(newSheet({ type: 'recipe', id: null, draft: { name: '', portions: 1, ing: [] }, focus: 'rname' })),
+  openRecipe: (d) => { const r = S.recipes[d.k]; if (!r) return; openSheet(newSheet({ type: 'recipe', id: r.id, draft: JSON.parse(JSON.stringify(r)) })); },
+  openRecipeFromDetail: () => { const s = stack[stack.length - 1]; A.openRecipe({ k: s.key }); },
+  rport: (d) => { const s = stack[stack.length - 1]; s.draft.portions = Math.max(0.5, Math.min(50, s.draft.portions + parseFloat(d.n))); rerenderKeep(); },
+  addIng: () => openSheet(newSheet({ type: 'search', mode: 'pick', q: '', seg: 'recent', focus: 'sq' })),
+  editIng: (d) => {
+    const s = stack[stack.length - 1]; const g = s.draft.ing[+d.i];
+    if (!prod(g.key)) S_off.set('off:ing-' + d.i, { key: 'off:ing-' + d.i, name: g.name, group: g.group, unit: g.unit || 'g', vec: g.vec, part: g.part, src: 'snap' });
+    const key = prod(g.key) ? g.key : 'off:ing-' + d.i;
+    const det = newSheet({ type: 'detail', key, mode: 'pick', amt: g.g, m: null, more: false, ingIndex: +d.i });
+    openSheet(det);
+  },
+  delIng: () => { const det = stack[stack.length - 1]; const r = stack[stack.length - 2]; r.draft.ing.splice(det.ingIndex, 1); stack.pop(); renderSheet(); },
+  saveRecipe: () => {
+    const s = stack[stack.length - 1]; const d = s.draft;
+    if (!d.name.trim()) { toast('Geef het recept een naam'); const f = document.getElementById('rname'); if (f) f.focus(); return; }
+    if (!d.ing.length) { toast('Voeg minstens één ingrediënt toe'); return; }
+    const id = s.id || nid('r'); S.recipes[id] = { id, name: d.name.trim(), portions: d.portions, ing: d.ing, updated: Date.now() };
+    save(); stack.pop(); renderSheet(); render(); toast('Recept bewaard');
+  },
+  logRecipe: () => { const s = stack[stack.length - 1]; if (!S.recipes[s.id]) return; const det = detailFor(s.id, 'add', { amt: 1 }); stack.length = 0; openSheet(det); },
+  delRecipe: async () => { const s = stack[stack.length - 1]; if (!(await ask('Recept "' + S.recipes[s.id].name + '" verwijderen? Eerder gelogde maaltijden blijven staan.', 'Verwijderen', true))) return; delete S.recipes[s.id]; delete S.favs[s.id]; S.recent = S.recent.filter((k) => k !== s.id); save(); closeAll(); render(); toast('Recept verwijderd'); },
+  mealToRecipe: (d) => {
+    const its = entries(UI.date).filter((e) => e.m === d.m && e.unit !== 'portie');
+    const ing = its.map((e) => ({ key: e.key, name: e.name, group: e.group, unit: e.unit, g: e.amt, vec: e.vec.slice(), part: (e.part || []).slice() }));
+    openSheet(newSheet({ type: 'recipe', id: null, draft: { name: '', portions: 1, ing }, focus: 'rname' }));
+  },
+  // Producten
+  prodSeg: (d) => { UI.prodSeg = d.v; render(); },
+  openProd: (d) => { const det = detailFor(d.k, 'add', null); if (det) openSheet(det); },
+  newProduct: () => openSheet(newSheet({ type: 'product', id: null, draft: { name: '', brand: '', unit: 'g', kcal: '', k: '', sug: '', e: '', v: '', vzv: '', vez: '', zout: '' }, focus: 'pname' })),
+  editProduct: () => {
+    const s = stack[stack.length - 1]; const c = S.custom[s.key]; if (!c) return;
+    const f = (i) => (c.vec[i] == null ? '' : nf2.format(c.vec[i]).replace(/\./g, ''));
+    openSheet(newSheet({ type: 'product', id: c.id, draft: { name: c.name, brand: c.brand || '', unit: c.unit || 'g', kcal: f(I.kcal), k: f(I.k), sug: f(I.sug), e: f(I.e), v: f(I.v), vzv: f(I.vzv), vez: f(I.vez), zout: c.vec[I.na] == null ? '' : nf2.format(c.vec[I.na] * 2.5 / 1000) } }));
+  },
+  punit: (d) => { stack[stack.length - 1].draft.unit = d.v; rerenderKeep(); },
+  saveProduct: () => {
+    const s = stack[stack.length - 1]; const d = s.draft;
+    if (!d.name.trim()) { toast('Geef het product een naam'); return; }
+    for (const k of ['kcal', 'k', 'e', 'v']) if (parseNum(d[k]) == null) { toast('Vul minimaal energie, koolhydraten, eiwit en vet in'); return; }
+    const old = s.id ? S.custom[s.id] : null;
+    const vec = old ? old.vec.slice() : new Array(NK.length).fill(null);
+    ['kcal', 'k', 'sug', 'e', 'v', 'vzv', 'vez'].forEach((k) => { vec[I[k]] = parseNum(d[k]); });
+    const z = parseNum(d.zout); vec[I.na] = z == null ? null : z / 2.5 * 1000;
+    const id = s.id || nid('c');
+    S.custom[id] = Object.assign({}, old || {}, { id, name: d.name.trim(), brand: d.brand.trim(), unit: d.unit, vec, src: old ? old.src : 'eigen' });
+    save(); stack.pop(); renderSheet(); render(); toast('Product bewaard');
+  },
+  delProduct: async () => {
+    const s = stack[stack.length - 1];
+    if (!(await ask('Product "' + S.custom[s.id].name + '" verwijderen? Gelogde maaltijden en recepten met dit product blijven kloppen.', 'Verwijderen', true))) return;
+    delete S.custom[s.id]; delete S.favs[s.id]; delete S.portions[s.id]; delete S.last[s.id]; S.recent = S.recent.filter((k) => k !== s.id);
+    save(); closeAll(); render(); toast('Product verwijderd');
+  },
+  // Instellingen
+  export: () => exportData(),
+  import: () => document.getElementById('importfile').click(),
+  wipe: async () => {
+    if (!(await ask('Alle gegevens op dit toestel wissen? Dit kan niet ongedaan worden gemaakt. Maak eerst een back-up als je twijfelt.', 'Wissen', true))) return;
+    if (!(await ask('Weet je het zeker? Dagboek, recepten en eigen producten worden gewist.', 'Alles wissen', true))) return;
+    S = defaults(); save(); UI.tab = 'vandaag'; render(); toast('Alle gegevens gewist');
+  }
+};
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-a]'); if (!el) return;
+  const fn = A[el.dataset.a]; if (fn) fn(el.dataset, el, ev);
+});
+document.addEventListener('input', (ev) => {
+  const el = ev.target; const t = el.dataset.in; if (!t) return;
+  const s = stack[stack.length - 1];
+  if (t === 'sq') { s.q = el.value; const r = document.getElementById('results'); const hadSeg = !!document.querySelector('.sheet .seg'); if (!!s.q.trim() === hadSeg) { rerenderKeep(); const f = document.getElementById('sq'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); } else r.innerHTML = searchResults(s); }
+  else if (t === 'amt') { const v = parseNum(el.value); s.amt = v == null ? 0 : Math.max(0, v); const r = document.getElementById('ruler'); if (+r.max < s.amt) r.max = Math.ceil(s.amt / 50) * 50; r.value = s.amt; updateDetailLive(); }
+  else if (t === 'ruler') { s.amt = parseFloat(el.value); document.getElementById('amt').value = nf1.format(s.amt).replace(/\./g, ''); updateDetailLive(); }
+  else if (t === 'prodq') { UI.prodQ = el.value; const box = document.getElementById('prodlist'); const html = document.createElement('div'); html.innerHTML = vProducten(); box.innerHTML = html.querySelector('#prodlist').innerHTML; }
+  else if (t === 'porL') s.list[+el.dataset.i].label = el.value;
+  else if (t === 'porG') s.list[+el.dataset.i].g = el.value;
+  else if (t === 'rname') s.draft.name = el.value;
+  else if (t === 'pf') { s.draft[el.dataset.k] = el.value; if (['kcal', 'k', 'e', 'v', 'vez'].includes(el.dataset.k)) { const tmp = document.createElement('div'); tmp.innerHTML = shProduct(s).body; document.getElementById('pwarn').innerHTML = tmp.querySelector('#pwarn').innerHTML; } }
+});
+document.addEventListener('change', (ev) => {
+  const el = ev.target; const t = el.dataset.ch; if (!t) return;
+  if (t === 'goal') { const v = parseNum(el.value); if (v != null && v > 0) { S.goals[el.dataset.k] = Math.round(v); save(); } render(); }
+  if (t === 'importfile' && el.files[0]) importData(el.files[0]);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && stack.length) { closeSheet(); }
+  if (ev.key === 'Enter' && ev.target.id === 'amt') { ev.target.blur(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { applyTod(); if (UI.tab === 'vandaag') render(); } });
+setInterval(applyTod, 5 * 60 * 1000);
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
