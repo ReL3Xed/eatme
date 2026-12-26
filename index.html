@@ -96,6 +96,8 @@ input::placeholder{color:var(--ink3)}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label,.lbl{font-size:13px;font-weight:600;color:var(--ink2)}
 .inp{height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 12px;outline:none;width:100%;color:var(--ink)}
+.sb>.btn{flex:none}
+.inp.area{height:auto;padding:10px 12px;font-size:16px;line-height:1.45;resize:vertical;display:block}
 .inp:focus{box-shadow:0 0 0 2px var(--orange)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
@@ -157,13 +159,15 @@ input::placeholder{color:var(--ink3)}
 <script src="off-data.js"></script>
 <script>
 'use strict';
-const VERSION = '1.9';
+const VERSION = '2.0';
 const KEY = 'daglicht.data.v1';
 // Volgorde van de voedingswaarden in elke vector (per 100 g/ml, of per portie bij recepten)
 const NK = ['kcal','k','e','v','sug','vzv','vez','na','ca','fe','kmg','mg','vitd','b12','c','alc'];
 const I = Object.fromEntries(NK.map((k, i) => [k, i]));
 const MOM = [['ontbijt','Ontbijt'],['snack1','Snack na ontbijt'],['lunch','Lunch'],['snack2','Snack na lunch'],['diner','Diner'],['snack3','Avondsnack']];
 const MOML = Object.fromEntries(MOM);
+// Soort recept, voor groeperen en filteren van het receptenboek
+const RMEAL = [['ontbijt', 'Ontbijt'], ['lunch', 'Lunch'], ['diner', 'Diner'], ['snack', 'Snack']];
 const EXTRA = [['Suikers','sug','g'],['Verzadigd vet','vzv','g'],['Vezels','vez','g'],['Zout','zout','g'],['Calcium','ca','mg'],['IJzer','fe','mg'],['Kalium','kmg','mg'],['Magnesium','mg','mg'],['Vitamine D','vitd','µg'],['Vitamine B12','b12','µg'],['Vitamine C','c','mg'],['Alcohol','alc','g']];
 // Macrokleuren: donkere getinte tegel, volle ring, lichte tekst
 const MACRO = {
@@ -458,7 +462,7 @@ function adoptOff(p) { // sla een Open Food Facts-product op als eigen product
 }
 
 /* ---------- UI-status ---------- */
-const UI = { tab: 'vandaag', date: dkey(new Date()), dayMore: false, prodSeg: 'eigen', prodQ: '' };
+const UI = { tab: 'vandaag', date: dkey(new Date()), dayMore: false, prodSeg: 'eigen', prodQ: '', recSeg: 'alles' };
 const stack = []; // open sheets
 
 function tod() { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'ochtend' : h >= 12 && h < 18 ? 'middag' : 'avond'; }
@@ -542,13 +546,24 @@ function prodRow(key, action, extra) {
   const sub2 = last ? ' · laatst ' + (p.unit === 'portie' ? nf1.format(last) + ' portie' : nf0.format(last) + ' ' + p.unit) : '';
   return `<button class="row" data-a="${action}" data-k="${esc(key)}" ${extra || ''}><span class="mono" style="background:${ti};color:${ink}">${esc(p.name[0] || '?')}</span><span class="t"><div>${esc(p.name)}${p.brand ? ' <span class="muted" style="font-weight:400">' + esc(p.brand) + '</span>' : ''}</div><div>${esc(sub + sub2)}</div></span>${S.favs[key] ? '<span class="heart on" aria-label="Favoriet">' + ICON.heartF + '</span>' : ''}</button>`;
 }
+function recipeRow(r) {
+  const t = recipeTotals(r);
+  return `<button class="row" data-a="openRecipe" data-k="${esc(r.id)}"><span class="mono" style="background:${TINTS.indigo[0]};color:${TINTS.indigo[1]}">${esc(r.name[0] || '?')}</span><span class="t"><div>${esc(r.name)}</div><div>${fmt(t.per[I.kcal], 'kcal')} · ${fmt(t.per[I.e], 'g')} eiwit per portie${r.portions === 1 ? '' : ' · ' + nf1.format(r.portions) + ' porties'}</div></span></button>`;
+}
 function vRecepten() {
   const rs = Object.values(S.recipes).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+  const known = (r) => RMEAL.some(([k]) => k === r.meal);
+  const groups = RMEAL.map(([k, l]) => [k, l, rs.filter((r) => r.meal === k)]).concat([['', 'Zonder soort', rs.filter((r) => !known(r))]]);
+  const shown = groups.filter(([k, , l]) => l.length && (UI.recSeg === 'alles' || UI.recSeg === k));
+  const body = !rs.length ? `<div class="empty">Nog geen recepten.<br>Stel er een samen met de + rechtsboven, importeer een receptenbestand of gebruik "Opslaan als recept" bij een maaltijd in je dagverloop.</div>`
+    : shown.length ? shown.map(([, l, list]) => `<div class="lbl" style="padding:8px 4px 0">${l} (${list.length})</div>` + list.map(recipeRow).join('')).join('')
+    : `<div class="empty">Nog geen recepten van deze soort.</div>`;
   return `<header class="hdr"><div><div class="sub">Receptenboek</div><h1>Recepten</h1></div><button class="round" data-a="newRecipe" aria-label="Nieuw recept">${ICON.plus}</button></header>
-  <section class="card">${rs.length ? `<div class="list">${rs.map((r) => { const t = recipeTotals(r);
-    return `<button class="row" data-a="openRecipe" data-k="${r.id}"><span class="mono" style="background:${TINTS.indigo[0]};color:${TINTS.indigo[1]}">${esc(r.name[0] || '?')}</span><span class="t"><div>${esc(r.name)}</div><div>${fmt(t.per[I.kcal], 'kcal')} per portie · ${nf1.format(r.portions)} ${r.portions === 1 ? 'portie' : 'porties'} · ${r.ing.length} ingrediënten</div></span></button>`; }).join('')}</div>`
-    : `<div class="empty">Nog geen recepten.<br>Stel er een samen met de + rechtsboven, of gebruik "Opslaan als recept" bij een maaltijd in je dagverloop.</div>`}
-    <div style="margin-top:14px"><button class="btn" data-a="newRecipe">${ICON.plus} Nieuw recept</button></div></section>`;
+  <section class="card" style="display:flex;flex-direction:column;gap:12px">
+    ${rs.length ? `<div class="seg" role="group" aria-label="Soort recept">${[['alles', 'Alles']].concat(RMEAL).map(([k, l]) => `<button class="${UI.recSeg === k ? 'on' : ''}" data-a="recSeg" data-v="${k}" aria-pressed="${UI.recSeg === k}">${l}</button>`).join('')}</div>` : ''}
+    <div class="list">${body}</div>
+    <div class="btns"><button class="btn" data-a="newRecipe">${ICON.plus} Nieuw recept</button><button class="btn sec" data-a="importRecipes">Recepten importeren</button></div>
+    <input type="file" id="recipefile" accept="application/json,.json" hidden data-ch="recipefile"></section>`;
 }
 function vProducten() {
   const q = UI.prodQ;
@@ -766,12 +781,14 @@ function shRecipe(s) {
     title: s.id ? 'Recept' : 'Nieuw recept',
     right: '<button data-a="saveRecipe" style="font-weight:600">Bewaar</button>',
     body: `<div class="field"><label for="rname">Naam</label><input class="inp" id="rname" data-in="rname" value="${esc(d.name)}" placeholder="bijv. Overnight oats" autocomplete="off"></div>
+    <div class="field"><span class="lbl">Soort</span><div class="seg" role="group" aria-label="Soort">${RMEAL.map(([k, l]) => `<button class="${d.meal === k ? 'on' : ''}" data-a="rmeal" data-v="${k}" aria-pressed="${d.meal === k}">${l}</button>`).join('')}</div></div>
     <div class="field"><span class="lbl">Aantal porties</span><div style="display:flex;align-items:center;gap:12px"><button class="iconbtn" data-a="rport" data-n="-0.5" aria-label="Minder porties">−</button><span style="font-size:22px;font-weight:700;min-width:48px;text-align:center" id="rportv">${nf1.format(d.portions)}</span><button class="iconbtn" data-a="rport" data-n="0.5" aria-label="Meer porties">${ICON.plus}</button></div></div>
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Per portie${t.weight ? ' (' + nf0.format(t.weight / d.portions) + ' g)' : ''}</span><span><span style="font-size:28px;font-weight:700">${fmt(per[I.kcal])}</span> <span class="small muted">kcal</span></span></div>
       <div class="mchips">${[['Koolhydr.', I.k, 'k'], ['Eiwit', I.e, 'e'], ['Vet', I.v, 'v']].map(([l, i, k]) => `<div class="mchip" style="background:${MACRO[k].bg}"><div style="color:${MACRO[k].ink};opacity:.85">${l}</div><div style="color:${MACRO[k].ink}">${fmt(per[i], 'g')}</div></div>`).join('')}</div></div>
     <div class="field"><span class="lbl">Ingrediënten</span><div class="list">${d.ing.map((g, i) => { const [ti, ink] = tintFor(g.group);
       return `<button class="row" data-a="editIng" data-i="${i}"><span class="mono" style="background:${ti};color:${ink}">${esc(g.name[0] || '?')}</span><span class="t"><div>${esc(g.name)}</div><div>${g.por ? cntText(g.por.n) + ' ' + esc(unitLabel(g.por.label, g.por.n)) + ' · ' : ''}${nf0.format(g.g)} ${g.unit || 'g'}</div></span><span class="n">${fmt((g.vec[I.kcal] || 0) * g.g / 100, 'kcal')}</span></button>`; }).join('') || '<div class="empty">Nog geen ingrediënten.</div>'}</div></div>
     <button class="btn sec" data-a="addIng">${ICON.plus} Ingrediënt toevoegen</button>
+    <div class="field"><label for="rprep">Bereiding (optioneel)</label><textarea class="inp area" id="rprep" data-in="rprep" rows="${Math.min(12, Math.max(3, Math.ceil((d.prep || '').length / 38) + 1))}" placeholder="bijv. Een nacht in de koelkast">${esc(d.prep)}</textarea></div>
     ${s.id ? `<div class="btns"><button class="btn" data-a="logRecipe">Recept loggen</button><button class="btn sec" data-a="copyRecipe">Kopie maken en aanpassen</button><button class="btn danger" data-a="delRecipe">Recept verwijderen</button></div>` : ''}
     <p class="note" style="margin:0">Na aanpassen van een recept blijven eerder gelogde maaltijden ongewijzigd.</p>`
   };
@@ -848,6 +865,39 @@ function exportData() {
   } catch (e) { /* valt terug op downloaden */ }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); done();
+}
+// Recepten toevoegen uit een receptenbestand. Bestaande gegevens blijven altijd staan.
+function importRecipeFile(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let list;
+    try { const d = JSON.parse(rd.result); if (!d || d.type !== 'eatme-recepten' || !Array.isArray(d.recipes)) throw new Error('geen receptenbestand'); list = d.recipes; }
+    catch (e) { toast('Dit is geen EatMe-receptenbestand'); return; }
+    const names = new Set(Object.values(S.recipes).map((r) => norm(r.name))), uids = new Set(Object.values(S.recipes).map((r) => r.uid).filter(Boolean));
+    const add = []; let dup = 0, bad = 0;
+    list.forEach((r) => {
+      if (!r || typeof r.name !== 'string' || !r.name.trim() || !Array.isArray(r.ing) || !r.ing.length) { bad++; return; }
+      if ((r.uid && uids.has(r.uid)) || names.has(norm(r.name))) { dup++; return; }
+      const ing = r.ing.map((g) => {
+        // Eigen product (bijv. je granola) gaat voor als er precies één past
+        const own = g.own ? Object.values(S.custom).filter((c) => norm(c.name + ' ' + (c.brand || '')).includes(norm(g.own))) : [];
+        const p = own.length === 1 ? prod(own[0].id) : prod(String(g.key || '')); const w = Number(g.g);
+        if (!p || p.unit === 'portie' || !(w > 0)) return null;
+        const c = portionsOf(p)[0]; const n = c && g.gram !== true && !/\d/.test(c.label) ? w / c.g : 0;
+        const por = n > 0 && n <= 20 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-6 ? { label: c.label, g: c.g, n } : null;
+        return Object.assign({ key: p.key, name: p.name, group: p.group, unit: p.unit, g: w, por }, snapshot(p));
+      });
+      if (ing.includes(null)) { bad++; return; }
+      names.add(norm(r.name)); if (r.uid) uids.add(r.uid);
+      add.push({ name: r.name.trim(), portions: Math.max(0.5, Math.min(50, Number(r.portions) || 1)), ing, meal: RMEAL.some(([k]) => k === r.meal) ? r.meal : '', prep: String(r.prep || ''), uid: String(r.uid || '') });
+    });
+    const extra = (dup ? ` ${dup} ${dup === 1 ? 'staat' : 'staan'} al in je receptenboek en ${dup === 1 ? 'wordt' : 'worden'} overgeslagen.` : '') + (bad ? ` ${bad} ${bad === 1 ? 'is' : 'zijn'} onleesbaar.` : '');
+    if (!add.length) { toast('Geen nieuwe recepten.' + extra); return; }
+    if (!(await ask(`${add.length} ${add.length === 1 ? 'recept' : 'recepten'} toevoegen?${extra} Je dagboek en bestaande recepten blijven ongewijzigd.`, 'Toevoegen'))) return;
+    add.forEach((r) => { const id = nid('r'); S.recipes[id] = Object.assign({ id, updated: Date.now() }, r); });
+    UI.recSeg = 'alles'; save(); render(); toast(add.length + (add.length === 1 ? ' recept' : ' recepten') + ' toegevoegd');
+  };
+  rd.readAsText(file);
 }
 function importData(file) {
   const rd = new FileReader();
@@ -933,6 +983,9 @@ const A = {
   newRecipe: () => openSheet(newSheet({ type: 'recipe', id: null, draft: { name: '', portions: 1, ing: [] }, focus: 'rname' })),
   openRecipe: (d) => { const r = S.recipes[d.k]; if (!r) return; openSheet(newSheet({ type: 'recipe', id: r.id, draft: JSON.parse(JSON.stringify(r)) })); },
   openRecipeFromDetail: () => { const s = stack[stack.length - 1]; A.openRecipe({ k: s.key }); },
+  recSeg: (d) => { UI.recSeg = d.v; render(); },
+  rmeal: (d) => { const s = stack[stack.length - 1]; s.draft.meal = s.draft.meal === d.v ? '' : d.v; rerenderKeep(); },
+  importRecipes: () => document.getElementById('recipefile').click(),
   rport: (d) => { const s = stack[stack.length - 1]; s.draft.portions = Math.max(0.5, Math.min(50, s.draft.portions + parseFloat(d.n))); rerenderKeep(); },
   addIng: () => openSheet(newSheet({ type: 'search', mode: 'pick', q: '', seg: 'recent', focus: 'sq' })),
   editIng: (d) => {
@@ -948,12 +1001,13 @@ const A = {
     if (!d.name.trim()) { toast('Geef het recept een naam'); const f = document.getElementById('rname'); if (f) f.focus(); return; }
     if (!d.ing.length) { toast('Voeg minstens één ingrediënt toe'); return; }
     const id = s.id || nid('r'); S.recipes[id] = { id, name: d.name.trim(), portions: d.portions, ing: d.ing, updated: Date.now() };
+    ['meal', 'prep', 'uid'].forEach((k) => { const v = typeof d[k] === 'string' ? d[k].trim() : ''; if (v) S.recipes[id][k] = v; });
     save(); stack.pop(); renderSheet(); render(); toast('Recept bewaard');
   },
   copyRecipe: () => {
     const s = stack[stack.length - 1];
     const draft = JSON.parse(JSON.stringify(s.draft));
-    draft.name = (draft.name || 'Recept').trim() + ' (kopie)'; delete draft.id; delete draft.updated;
+    draft.name = (draft.name || 'Recept').trim() + ' (kopie)'; delete draft.id; delete draft.updated; delete draft.uid;
     stack.pop(); openSheet(newSheet({ type: 'recipe', id: null, draft, focus: 'rname' }));
     toast('Kopie gemaakt: pas aan en tik op Bewaar');
   },
@@ -1029,12 +1083,14 @@ document.addEventListener('input', (ev) => {
   else if (t === 'porL') s.list[+el.dataset.i].label = el.value;
   else if (t === 'porG') s.list[+el.dataset.i].g = el.value;
   else if (t === 'rname') s.draft.name = el.value;
+  else if (t === 'rprep') s.draft.prep = el.value;
   else if (t === 'pf') { s.draft[el.dataset.k] = el.value; if (['kcal', 'k', 'e', 'v', 'vez'].includes(el.dataset.k)) { const tmp = document.createElement('div'); tmp.innerHTML = shProduct(s).body; document.getElementById('pwarn').innerHTML = tmp.querySelector('#pwarn').innerHTML; } }
 });
 document.addEventListener('change', (ev) => {
   const el = ev.target; const t = el.dataset.ch; if (!t) return;
   if (t === 'goal') { const v = parseNum(el.value); if (v != null && v > 0) { S.goals[el.dataset.k] = Math.round(v); save(); } render(); }
   if (t === 'importfile' && el.files[0]) importData(el.files[0]);
+  if (t === 'recipefile' && el.files[0]) { importRecipeFile(el.files[0]); el.value = ''; }
 });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && stack.length) { closeSheet(); }
