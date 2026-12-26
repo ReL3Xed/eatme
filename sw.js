@@ -1,5 +1,5 @@
-// EatMe, service worker v2.0
-const CACHE = 'eatme-v2.0';
+// Health App, service worker v3.4
+const CACHE = 'health-app-v3.4';
 const SHELL = ['./', './index.html', './nevo-data.js', './off-data.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
