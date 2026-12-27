@@ -1,5 +1,5 @@
-// Health App, service worker v3.8
-const CACHE = 'health-app-v3.8';
+// Health App, service worker v3.9
+const CACHE = 'health-app-v3.9';
 const SHELL = ['./', './index.html', './nevo-data.js', './off-data.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

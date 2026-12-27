@@ -208,8 +208,21 @@ input[type=date].inp{font-size:16px;-webkit-appearance:none;appearance:none;min-
 <script src="nevo-data.js"></script>
 <script src="off-data.js"></script>
 <script>
+// Vangnet: loopt het opstarten vast, dan blijven de gegevens bereikbaar via een back-up
+window.addEventListener('error', function (ev) {
+  var v = document.getElementById('view'); if (!v || v.children.length) return;
+  v.innerHTML = '<section class="card" style="margin-top:24px"><h2>De app kan niet starten</h2><p class="note">Je gegevens staan nog op dit toestel. Verwijder de app niet. Maak een back-up en geef de melding hieronder door.</p><p class="note" id="bootmsg" style="overflow-wrap:anywhere"></p><button class="btn" id="bootbak">Back-up maken</button></section>';
+  document.getElementById('bootmsg').textContent = ev.message || 'Onbekende fout';
+  document.getElementById('bootbak').onclick = function () {
+    var f = new File([localStorage.getItem('daglicht.data.v1') || ''], 'health-app-backup-nood.json', { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () {});
+    else { var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }
+  };
+});
+</script>
+<script>
 'use strict';
-const VERSION = '3.8';
+const VERSION = '3.9';
 const KEY = 'daglicht.data.v1';
 // Volgorde van de voedingswaarden in elke vector (per 100 g/ml, of per portie bij recepten)
 const NK = ['kcal','k','e','v','sug','vzv','vez','na','ca','fe','kmg','mg','vitd','b12','c','alc'];
@@ -314,6 +327,8 @@ function tintFor(group) {
 }
 
 /* ---------- Sport ---------- */
+// Vóór Opslag: upgrade() gebruikt dit al bij het opstarten
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%+]+/g, ' ').trim();
 const DAYS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
 const SORE = [['geen', 'Geen'], ['licht', 'Licht'], ['hinder', 'Hinderlijk']];
 const RPE = [['makkelijk', 'Makkelijk'], ['goed', 'Goed'], ['zwaar', 'Zwaar']];
@@ -915,7 +930,6 @@ function fmt(v, unit) {
   return unit ? s + ' ' + unit : s;
 }
 const parseNum = (s) => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
-const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%+]+/g, ' ').trim();
 const pad = (n) => String(n).padStart(2, '0');
 const dkey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
