@@ -192,6 +192,10 @@ input[type=date].inp{font-size:16px;-webkit-appearance:none;appearance:none;min-
 .wch{width:100%;height:auto;display:block}.wch text{font-size:11px;fill:#64748B;font-variant-numeric:tabular-nums}
 .wleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2)}.wleg span{display:inline-flex;align-items:center;gap:6px}.wleg i{width:16px;height:4px;border-radius:2px;display:block}
 .wkt{display:grid;grid-template-columns:76px 1fr 1fr 1fr 1fr;gap:10px 6px;font-size:14px;align-items:end;font-variant-numeric:tabular-nums}.wkt b{font-size:11px;font-weight:600;color:var(--ink2);text-align:right}.wkt span{text-align:right;font-weight:600}.wkt span:nth-of-type(5n+2){text-align:left;font-weight:500;white-space:nowrap}
+.setr.nokg{grid-template-columns:42px 1fr 44px}
+.row.src .kbar{display:block;margin-top:6px}.row.src .n{line-height:1.3;width:80px;flex:none}
+.rgrp{border:1px solid var(--line);border-radius:16px;overflow:hidden}.rgrp .row{border:0;border-radius:0}
+.ings{display:grid;grid-template-columns:1fr 62px 34px;gap:8px 10px;padding:10px 12px 12px;border-top:1px solid var(--line);font-size:14px;align-items:baseline}.ings>span:nth-child(3n){text-align:right;font-size:12px}.ings b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -205,7 +209,7 @@ input[type=date].inp{font-size:16px;-webkit-appearance:none;appearance:none;min-
 <script src="off-data.js"></script>
 <script>
 'use strict';
-const VERSION = '3.5';
+const VERSION = '3.8';
 const KEY = 'daglicht.data.v1';
 // Volgorde van de voedingswaarden in elke vector (per 100 g/ml, of per portie bij recepten)
 const NK = ['kcal','k','e','v','sug','vzv','vez','na','ca','fe','kmg','mg','vitd','b12','c','alc'];
@@ -336,7 +340,7 @@ const PROGRAMS = {
 const prog = () => PROGRAMS[S.sport.kind] || PROGRAMS.basis;
 // Bewegingspatronen: samen dekken ze het hele lichaam
 const PAT = { benen: ['Benen', 'bovenbenen en billen'], heup: ['Heup', 'billen en hamstrings'], duwen: ['Duwen', 'borst, schouders en triceps'], trekken: ['Trekken', 'rug en biceps'], romp: ['Romp', 'buik en onderrug'] };
-// [naam, patroon, plek (g = sportschool, t = thuis, b = beide), spieren, aanwijzing, extra]
+// [naam, patroon, plek (g = sportschool, kb = kettlebell, trx = TRX, t = zonder materiaal thuis, b = zonder materiaal overal), spieren, aanwijzing, extra]
 const LIB = [
   ['Leg press', 'benen', 'g', 'bovenbenen, billen', 'Onderrug blijft tegen de leuning. Knieën niet op slot'],
   ['Goblet squat met dumbbell', 'benen', 'g', 'bovenbenen, billen, romp', 'Dumbbell tegen de borst, hielen op de grond'],
@@ -344,22 +348,12 @@ const LIB = [
   ['Leg extension', 'benen', 'g', 'voorkant bovenbenen', 'Langzaam laten zakken. Kies licht bij gevoelige knieën'],
   ['Split squat met dumbbells', 'benen', 'g', 'bovenbenen, billen', 'Per been. Romp rechtop'],
   ['Step-up op bank', 'benen', 'b', 'bovenbenen, billen', 'Per been. Zet af met het bovenste been'],
-  ['Goblet squat', 'benen', 't', 'bovenbenen, billen, romp', 'Kettlebell tegen de borst, hielen op de grond', { kg: 12 }],
-  ['Split squat met TRX-steun', 'benen', 't', 'bovenbenen, billen', 'Per been. Gebruik de TRX alleen voor balans'],
-  ['TRX-squat', 'benen', 't', 'bovenbenen, billen', 'Zak diep en gebruik de armen zo min mogelijk'],
-  ['Achterwaartse lunge', 'benen', 't', 'bovenbenen, billen', 'Per been. Stap ver genoeg naar achteren'],
   ['Hip thrust', 'heup', 'g', 'billen, hamstrings', 'Op het apparaat of met je rug tegen een bank. Knijp bovenin je billen aan'],
   ['Leg curl', 'heup', 'g', 'hamstrings', 'Rustig terug laten komen'],
   ['Back extension', 'heup', 'g', 'billen, hamstrings, onderrug', 'Beweeg vanuit de heup en strek niet verder dan recht'],
   ['Kickback aan de kabel', 'heup', 'g', 'billen', 'Per been. Houd je onderrug stil'],
   ['Pull-through aan de kabel', 'heup', 'g', 'billen, hamstrings', 'Heup naar achteren duwen, rug recht'],
   ['Roemeense deadlift met dumbbells', 'heup', 'g', 'hamstrings, billen', 'Beweeg vanuit de heup, rug recht'],
-  ['Glute bridge met kettlebell', 'heup', 't', 'billen, hamstrings', 'Kettlebell op je heupen. Knijp bovenin je billen aan', { kg: 16 }],
-  ['Heupbrug met voeten verhoogd', 'heup', 't', 'hamstrings, billen', 'Voeten op bank of stoel, heup volledig strekken'],
-  ['Glute bridge op één been', 'heup', 't', 'billen, hamstrings', 'Per been. Houd je bekken recht'],
-  ['TRX hamstring curl', 'heup', 't', 'hamstrings, billen', 'Heup hoog houden terwijl je de hielen naar je toe trekt'],
-  ['Kettlebell-swing', 'heup', 't', 'billen, hamstrings', 'De kracht komt uit je heup, niet uit je armen', { kg: 12 }],
-  ['Kettlebell-deadlift', 'heup', 't', 'hamstrings, billen', 'Beweeg vanuit de heup, rug recht', { kg: 20 }],
   ['Chest press', 'duwen', 'g', 'borst, triceps', 'Schouders laag, handvatten op borsthoogte'],
   ['Bankdrukken met dumbbells', 'duwen', 'g', 'borst, triceps', 'Voeten plat, gecontroleerd laten zakken'],
   ['Schuin bankdrukken met dumbbells', 'duwen', 'g', 'bovenkant borst, schouders', 'Bank op ongeveer 30 graden'],
@@ -367,34 +361,66 @@ const LIB = [
   ['Schouderdruk met dumbbells', 'duwen', 'g', 'schouders, triceps', 'Zittend. Romp aanspannen, niet achterover leunen'],
   ['Opdrukken, handen verhoogd', 'duwen', 'b', 'borst, triceps', 'Handen op bank of aanrecht. Lager steunen maakt het zwaarder'],
   ['Opdrukken op de knieën', 'duwen', 'b', 'borst, triceps', 'Lichaam recht van knie tot schouder'],
-  ['TRX chest press', 'duwen', 't', 'borst, triceps, romp', 'Hoe schuiner je hangt, hoe zwaarder'],
-  ['Schouderdruk per arm', 'duwen', 't', 'schouders, triceps', 'Kettlebell. Te zwaar? Kies een TRX-variant', { kg: 12 }],
   ['Lat pulldown', 'trekken', 'g', 'brede rug, biceps', 'Trek naar de bovenkant van je borst'],
   ['Kabelroeien', 'trekken', 'g', 'midden rug, biceps', 'Rug recht, niet meezwaaien'],
   ['Roeien met borststeun', 'trekken', 'g', 'midden rug, biceps', 'Borst tegen de steun, schouderbladen naar elkaar'],
   ['Optrekken met ondersteuning', 'trekken', 'g', 'brede rug, biceps', 'Meer tegengewicht maakt het lichter'],
   ['Dumbbell-row', 'trekken', 'g', 'midden rug, biceps', 'Per arm. Steun met je andere hand op de bank'],
   ['Face pull', 'trekken', 'g', 'achterkant schouders, bovenrug', 'Trek het touw naar je gezicht, ellebogen hoog'],
-  ['TRX-row', 'trekken', 't', 'midden rug, biceps', 'Lichaam recht. Rechter op staan maakt het lichter'],
-  ['Kettlebell-row per arm', 'trekken', 't', 'midden rug, biceps', 'Steun met je andere hand, rug recht', { kg: 16 }],
-  ['TRX Y-fly', 'trekken', 't', 'achterkant schouders, bovenrug', 'Armen gestrekt in een Y omhoog'],
+  ['Goblet squat', 'benen', 'kb', 'bovenbenen, billen, romp', 'Kettlebell tegen de borst, hielen op de grond', { kg: 12 }],
+  ['Sumo squat met kettlebell', 'benen', 'kb', 'bovenbenen, billen', 'Voeten breed, kettlebell tussen je benen', { kg: 16 }],
+  ['Split squat met kettlebell', 'benen', 'kb', 'bovenbenen, billen', 'Per been. Kettlebell tegen de borst, romp rechtop', { kg: 12 }],
+  ['Achterwaartse lunge met kettlebell', 'benen', 'kb', 'bovenbenen, billen', 'Per been. Stap ver genoeg naar achteren', { kg: 12 }],
+  ['Glute bridge met kettlebell', 'heup', 'kb', 'billen, hamstrings', 'Kettlebell op je heupen. Knijp bovenin je billen aan', { kg: 16 }],
+  ['Hip thrust met kettlebell', 'heup', 'kb', 'billen, hamstrings', 'Bovenrug tegen de bank, kettlebell op je heupen', { kg: 16 }],
+  ['Kettlebell-swing', 'heup', 'kb', 'billen, hamstrings', 'De kracht komt uit je heup, niet uit je armen', { kg: 12 }],
+  ['Kettlebell-deadlift', 'heup', 'kb', 'hamstrings, billen', 'Beweeg vanuit de heup, rug recht', { kg: 20 }],
+  ['Schouderdruk per arm', 'duwen', 'kb', 'schouders, triceps', 'Per arm. Te zwaar? Kies de floor press', { kg: 12 }],
+  ['Floor press per arm', 'duwen', 'kb', 'borst, triceps', 'Per arm. Liggend op de grond, elleboog rustig laten zakken', { kg: 12 }],
+  ['Push press met kettlebell', 'duwen', 'kb', 'schouders, triceps', 'Per arm. Geef met je benen een kleine zet', { kg: 12 }],
+  ['Kettlebell-row per arm', 'trekken', 'kb', 'midden rug, biceps', 'Steun met je andere hand, rug recht', { kg: 16 }],
+  ['Kettlebell-row met twee handen', 'trekken', 'kb', 'midden rug, biceps', 'Voorover vanuit de heup, trek naar je navel', { kg: 16 }],
+  ["Farmer's carry", 'romp', 'kb', 'romp, onderarmen, schouders', 'Per kant. Rechtop lopen, schouders laag', { unit: 'm', reps: '30', kg: 16 }],
+  ['Kettlebell halo', 'romp', 'kb', 'romp, schouders', 'Draai de kettlebell rustig om je hoofd, romp stil', { kg: 12 }],
+  ['Dead bug met kettlebell', 'romp', 'kb', 'diepe buikspieren', 'Kettlebell boven je borst, benen om en om strekken', { kg: 12 }],
+  ['TRX-squat', 'benen', 'trx', 'bovenbenen, billen', 'Zak diep en gebruik de armen zo min mogelijk'],
+  ['Split squat met TRX-steun', 'benen', 'trx', 'bovenbenen, billen', 'Per been. Gebruik de TRX alleen voor balans'],
+  ['TRX-lunge', 'benen', 'trx', 'bovenbenen, billen', 'Per been. Achterste voet in de band, rustig zakken'],
+  ['TRX-heupbrug', 'heup', 'trx', 'billen, hamstrings', 'Hielen in de banden, heup volledig strekken'],
+  ['TRX hamstring curl', 'heup', 'trx', 'hamstrings, billen', 'Heup hoog houden terwijl je de hielen naar je toe trekt'],
+  ['TRX-heupbrug op één been', 'heup', 'trx', 'billen, hamstrings', 'Per been. Houd je bekken recht'],
+  ['TRX chest press', 'duwen', 'trx', 'borst, triceps, romp', 'Hoe schuiner je hangt, hoe zwaarder'],
+  ['TRX triceps extension', 'duwen', 'trx', 'triceps', 'Ellebogen op hun plek houden'],
+  ['Opdrukken met voeten in TRX', 'duwen', 'trx', 'borst, triceps, romp', 'Pas kiezen als gewoon opdrukken makkelijk gaat'],
+  ['TRX-row', 'trekken', 'trx', 'midden rug, biceps', 'Lichaam recht. Rechter op staan maakt het lichter'],
+  ['TRX Y-fly', 'trekken', 'trx', 'achterkant schouders, bovenrug', 'Armen gestrekt in een Y omhoog'],
+  ['TRX biceps curl', 'trekken', 'trx', 'biceps', 'Ellebogen hoog, trek je handen naar je voorhoofd'],
+  ['TRX-rollout, staand', 'romp', 'trx', 'buik, schouders', 'Lichaam recht naar voren laten hangen. Rechter op staan maakt het lichter'],
+  ['TRX-plank', 'romp', 'trx', 'buik, onderrug', 'Voeten in de banden. Stop zodra de onderrug doorzakt', { unit: 'sec', reps: '15-25' }],
+  ['TRX-knie-intrek', 'romp', 'trx', 'buik', 'Voeten in de banden, knieën rustig naar je borst'],
+  ['Achterwaartse lunge', 'benen', 't', 'bovenbenen, billen', 'Per been. Stap ver genoeg naar achteren'],
+  ['Heupbrug met voeten verhoogd', 'heup', 't', 'hamstrings, billen', 'Voeten op bank of stoel, heup volledig strekken'],
+  ['Glute bridge op één been', 'heup', 't', 'billen, hamstrings', 'Per been. Houd je bekken recht'],
   ['Plank', 'romp', 'b', 'buik, onderrug', 'Stop zodra de onderrug doorzakt', { unit: 'sec', reps: '20-30' }],
   ['Zijplank', 'romp', 'b', 'zijkant buik', 'Per kant. Heup hoog houden', { unit: 'sec', reps: '15-25' }],
   ['Dead bug', 'romp', 'b', 'diepe buikspieren', 'Per kant. Onderrug blijft op de vloer'],
   ['Bird dog', 'romp', 'b', 'onderrug, buik, billen', 'Per kant. Beweeg langzaam en houd je bekken stil'],
   ['Pallof press', 'romp', 'g', 'buik, zijkant buik', 'Per kant. Laat de kabel je romp niet draaien'],
-  ["Farmer's carry", 'romp', 'b', 'romp, onderarmen, schouders', 'Per kant. Rechtop lopen, schouders laag', { unit: 'm', reps: '30', kg: 16 }]
 ].map(([name, pat, place, mus, note, o]) => Object.assign({ name, pat, place, mus, note, unit: 'reps', reps: '', kg: '' }, o));
+const SRC = [['kb', 'Kettlebell'], ['trx', 'TRX'], ['bw', 'Zonder'], ['g', 'Sportschool']];
+const inSrc = (x, src) => (src === 'bw' ? x.place === 't' || x.place === 'b' : src === 'g' ? x.place === 'g' || x.place === 'b' : x.place === src);
+const srcOf = (t) => (t.place === 'g' ? 'g' : t.gear || 'bw');
+const noKg = (e) => { const l = libOf(e.name); return !!l && !e.kg && ['trx', 't', 'b'].includes(l.place) && LIB.includes(l); };
 const allEx = () => LIB.concat(S.sport.own || []);
 const libOf = (name) => LIB.concat((S && S.sport && S.sport.own) || []).find((e) => norm(e.name) === norm(name)) || null;
 const patOf = (e) => e.pat || (libOf(e.name) || {}).pat || '';
 const fromLib = (l) => ({ name: l.name, unit: l.unit, sets: '', reps: l.reps, kg: l.kg, note: l.note, pat: l.pat });
-const mk = (id, name, type, place, list) => ({ id, name, type, place, ex: list.map((n) => fromLib(LIB.find((e) => e.name === n))) });
+const mk = (id, name, type, place, list, gear) => ({ id, name, type, place, gear: gear || '', ex: list.map((n) => fromLib(LIB.find((e) => e.name === n))) });
 function sysTrainings() {
   const circ = mk('GC', 'Sportschool conditie', 'conditie', 'g', ['Back extension', 'Face pull', 'Zijplank']); circ.ex.forEach((e) => { e.sets = '2'; if (e.unit === 'reps') e.reps = '12-15'; });
   return [
-    mk('A', 'Thuis A', 'kracht', 't', ['Goblet squat', 'Glute bridge met kettlebell', 'Opdrukken, handen verhoogd', 'TRX-row', 'Plank']),
-    mk('B', 'Thuis B', 'kracht', 't', ['Split squat met TRX-steun', 'Heupbrug met voeten verhoogd', 'Schouderdruk per arm', 'Kettlebell-row per arm', 'Dead bug']),
+    mk('A', 'Kettlebell', 'kracht', 't', ['Goblet squat', 'Glute bridge met kettlebell', 'Schouderdruk per arm', 'Kettlebell-row per arm', "Farmer's carry"], 'kb'),
+    mk('B', 'TRX', 'kracht', 't', ['TRX-squat', 'TRX-heupbrug', 'TRX chest press', 'TRX-row', 'TRX-rollout, staand'], 'trx'),
     mk('C', 'Hardlopen', 'conditie', 't', []),
     mk('G', 'Sportschool totaal', 'kracht', 'g', ['Leg press', 'Chest press', 'Kabelroeien', 'Hip thrust', 'Lat pulldown', 'Plank']),
     mk('GA', 'Sportschool A', 'kracht', 'g', ['Leg press', 'Chest press', 'Lat pulldown', 'Leg curl', 'Plank']),
@@ -402,27 +428,28 @@ function sysTrainings() {
     circ];
 }
 // Weekindeling per aantal keer sportschool, in volgorde van de trainingsdagen
-const WEEKMIX = [['A', 'C', 'B'], ['G', 'C', 'B'], ['GA', 'C', 'GB'], ['GA', 'GC', 'GB']];
-const MIXTEXT = ['Twee keer kracht thuis en één keer hardlopen.', 'Eén keer sportschool voor je hele lichaam, één keer hardlopen en één keer kracht thuis.', 'Twee keer sportschool en één keer hardlopen.', 'Twee keer kracht en één keer conditie met een licht circuit, alles in de sportschool.'];
+const WEEKMIX = [['A', 'C', 'B'], ['G', 'C', 'A'], ['GA', 'C', 'GB'], ['GA', 'GC', 'GB']];
+const MIXTEXT = ['Eén keer kettlebell, één keer TRX en één keer hardlopen.', 'Eén keer sportschool voor je hele lichaam, één keer hardlopen en één keer thuis.', 'Twee keer sportschool en één keer hardlopen.', 'Twee keer kracht en één keer conditie met een licht circuit, alles in de sportschool.'];
+const mixOf = (sp, n) => WEEKMIX[n].map((id) => (n === 1 && id === 'A' ? sp.home || 'A' : id));
 function applyMix(sp, n) {
-  sysTrainings().forEach((t) => { if (WEEKMIX[n].includes(t.id) && !sp.trainings.some((x) => x.id === t.id)) { sp.trainings.push(t); (sp.avoid || []).forEach((a) => dropEx(sp, a)); } });
+  const mix = mixOf(sp, n); sysTrainings().forEach((t) => { if (mix.includes(t.id) && !sp.trainings.some((x) => x.id === t.id)) { sp.trainings.push(t); (sp.avoid || []).forEach((a) => dropEx(sp, a)); } });
   const days = sp.plan.map((id, i) => (id ? i : -1)).filter((i) => i >= 0); for (const i of [0, 2, 5, 4, 1, 3, 6]) if (days.length < 3 && !days.includes(i)) days.push(i);
   days.sort((a, b) => a - b); const sys = new Set(['A', 'B', 'C', 'G', 'GA', 'GB', 'GC']);
-  sp.plan = sp.plan.map((id, i) => { const p = days.indexOf(i); return p >= 0 && p < 3 ? WEEKMIX[n][p] : id && !sys.has(id) ? id : ''; }); sp.gym = n;
+  sp.plan = sp.plan.map((id, i) => { const p = days.indexOf(i); return p >= 0 && p < 3 ? mix[p] : id && !sys.has(id) ? id : ''; }); sp.gym = n;
 }
 // Alternatieven voor een oefening: zelfde patroon, meest verwante spieren eerst
-function altsFor(e, place, taken) {
+function altsFor(e, src, taken) {
   const l = libOf(e.name), pat = patOf(e), mus = l ? l.mus.split(', ') : []; const no = new Set((S.sport.avoid || []).map(norm));
   const score = (x) => mus.filter((m) => x.mus.includes(m)).length;
-  return allEx().filter((x) => x.pat === pat && norm(x.name) !== norm(e.name) && (x.place === 'b' || x.place === place) && !no.has(norm(x.name)) && !(taken || []).some((t) => norm(t) === norm(x.name))).sort((a, b) => score(b) - score(a));
+  return allEx().filter((x) => x.pat === pat && norm(x.name) !== norm(e.name) && inSrc(x, src) && !no.has(norm(x.name)) && !(taken || []).some((t) => norm(t) === norm(x.name))).sort((a, b) => score(b) - score(a));
 }
 function swapped(old, l) { const n = fromLib(l); n.sets = old.sets || ''; if (old.unit === 'reps' && l.unit === 'reps') n.reps = old.reps || ''; return n; }
 // Vervang een uitgesloten oefening in alle trainingen
 function dropEx(sp, name) {
-  let miss = 0; sp.trainings.forEach((t) => { t.ex = t.ex.map((e) => { if (norm(e.name) !== norm(name)) return e; const a = altsFor(e, t.place || 't', t.ex.map((x) => x.name))[0]; if (!a) { miss++; return e; } return swapped(e, a); }); }); return miss;
+  let miss = 0; sp.trainings.forEach((t) => { t.ex = t.ex.map((e) => { if (norm(e.name) !== norm(name)) return e; const tk = t.ex.map((x) => x.name); const a = altsFor(e, srcOf(t), tk)[0] || altsFor(e, 'bw', tk)[0]; if (!a) { miss++; return e; } return swapped(e, a); }); }); return miss;
 }
 function defaultSport() {
-  return { v: 2, start: null, kind: 'basis', cycle: 1, next: null, past: [], kg: null, gym: 0, own: [], avoid: ['Kettlebell-deadlift', 'Roemeense deadlift met dumbbells'], plan: ['A', '', 'C', '', '', 'B', ''], log: [], sore: {}, trainings: sysTrainings().filter((t) => WEEKMIX[0].includes(t.id)) };
+  return { v: 3, home: 'A', start: null, kind: 'basis', cycle: 1, next: null, past: [], kg: null, gym: 0, own: [], avoid: ['Kettlebell-deadlift', 'Roemeense deadlift met dumbbells'], plan: ['A', '', 'C', '', '', 'B', ''], log: [], sore: {}, trainings: sysTrainings().filter((t) => WEEKMIX[0].includes(t.id)) };
 }
 // Dekking van het hele lichaam: in hoeveel trainingen komt elk patroon voor
 function coverage(k) {
@@ -466,7 +493,7 @@ function prescribeEx(e, k, id, place) {
   // Pas verzwaren vanaf de week die bij de cyclus hoort, niet in een herstelweek en niet als het aantal sets al omhooggaat
   const top = topRep(reps); const up = !sore && w >= prog().upFrom && !ph[4] && !!pe && ps.length >= sets && ps.every((q) => top != null && q.r >= top) && pe.l.rpe !== 'zwaar';
   const pat = patOf(e);
-  return { name: e.name, unit: e.unit, note: e.note, pat, reps, n: sets, kg, up, first: !pe && place === 'g' && pat !== 'romp', rest: pat === 'romp' ? 45 : 90, sets0: e.sets || '', reps0: e.reps || '', prev: ps.map((q) => ({ kg: q.kg, r: q.r })) };
+  return { name: e.name, unit: e.unit, note: e.note, pat, reps, n: sets, kg, up, first: !pe && place === 'g' && pat !== 'romp', rest: pat === 'romp' ? 45 : 90, nokg: noKg(e), sets0: e.sets || '', reps0: e.reps || '', prev: ps.map((q) => ({ kg: q.kg, r: q.r })) };
 }
 function prescribe(t, k, id) {
   const w = planWeek(k), ph = phaseOf(w), sore = (S.sport.sore[k] || '') === 'hinder'; const ex = t.ex.map((e) => prescribeEx(e, k, id, t.place));
@@ -481,10 +508,10 @@ function prescribe(t, k, id) {
   }
   return { w, ex, hint: sore ? 'Hinderlijke spierpijn: elke oefening één set minder en geen zwaarder gewicht.' : ph[4] ? 'Herstelweek: minder sets en niet verzwaren. Houd het bewust licht.' : '' };
 }
-const sessEx = (e) => ({ name: e.name, unit: e.unit, reps: e.reps, note: e.note, pat: e.pat, rest: e.rest, first: e.first, up: e.up, prev: e.prev, kg: e.kg, sets0: e.sets0, reps0: e.reps0, sets: Array.from({ length: e.n }, () => ({ kg: e.kg, r: null, ok: false })) });
+const sessEx = (e) => ({ name: e.name, unit: e.unit, reps: e.reps, note: e.note, pat: e.pat, rest: e.rest, nokg: e.nokg, first: e.first, up: e.up, prev: e.prev, kg: e.kg, sets0: e.sets0, reps0: e.reps0, sets: Array.from({ length: e.n }, () => ({ kg: e.kg, r: null, ok: false })) });
 function newSession(tid) {
   const t = training(tid); const k = dkey(new Date()); const p = prescribe(t, k);
-  const l = { id: nid('w'), ts: Date.now(), date: k, tid, name: t.name, type: t.type, place: t.place || 't', week: p.w, wu: false, mob: false, min: null, rpe: '', done: false };
+  const l = { id: nid('w'), ts: Date.now(), date: k, tid, name: t.name, type: t.type, place: t.place || 't', gear: t.gear || '', week: p.w, wu: false, mob: false, min: null, rpe: '', done: false };
   if (t.type === 'conditie') l.run = Object.assign({ done: 0 }, p.run);
   if (p.ex.length) l.ex = p.ex.map(sessEx);
   l.hint = p.hint; return l;
@@ -514,7 +541,7 @@ function vSport() {
   const sore = sp.sore[today] || ''; const ct = sp.trainings.find((t) => t.type === 'conditie' && sp.plan.includes(t.id)); const cr = ct ? prescribe(ct, today).run : null; const over = sp.start && rw > prog().weeks;
   const cycCard = sp.next ? `<section class="card"><h2>Volgende cyclus: ${PROGRAMS[sp.next.kind].name}</h2><p class="note" style="margin:0 0 12px">Begint ${esc(dayText(sp.next.start))}.</p><button class="btn sec" data-a="cancelNext">Keuze annuleren</button></section>` : over ? `<section class="card"><h2>${prog().name} afgerond</h2><p class="note" style="margin:0 0 14px">Kies wat je hierna wilt. Tot die tijd blijf je op het niveau van de laatste week.</p><button class="btn" data-a="openCycle">Nieuwe cyclus kiezen</button></section>` : sp.start && rw >= prog().weeks - 1 ? `<section class="card"><h2>Bijna klaar met ${prog().name}</h2><p class="note" style="margin:0 0 14px">Je kunt nu alvast je volgende cyclus kiezen.</p><button class="btn sec" data-a="openCycle">Volgende cyclus kiezen</button></section>` : '';
   return head + startCard + cycCard + `<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="shead"><h2 style="margin:0">Deze week</h2><span class="badge ${st.goal && st.n >= st.goal ? 'gr' : 'cy'}">${st.n} van ${st.goal}</span></div>${strip}${miss}<div class="list">${rows || '<div class="empty">Nog geen trainingsdagen gekozen.</div>'}</div><button class="btn sec" data-a="freeActivity">${ICON.plus} Andere activiteit</button></section>
-  <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Sportschool per week</h2>${segHtml([[0, '0x'], [1, '1x'], [2, '2x'], [3, '3x']], sp.gym, 'gymN', 'Sportschool per week')}<p class="note" style="margin:0">${MIXTEXT[sp.gym]} Je trainingsdagen blijven gelijk.</p></section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Sportschool per week</h2>${segHtml([[0, '0x'], [1, '1x'], [2, '2x'], [3, '3x']], sp.gym, 'gymN', 'Sportschool per week')}<p class="note" style="margin:0">${MIXTEXT[sp.gym]} Je trainingsdagen blijven gelijk.</p>${sp.gym === 1 ? `<div class="field"><span class="lbl">Thuis train je met</span>${segHtml([['A', 'Kettlebell'], ['B', 'TRX']], sp.home, 'homeN', 'Thuis train je met')}</div>` : ''}</section>
   ${covCard(today)}
   <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Spierpijn vandaag</h2>${segHtml(SORE, sore, 'sore', 'Spierpijn vandaag')}<p class="note" style="margin:0">${sore === 'hinder' ? 'Train vandaag één set minder per oefening, of schuif de training een dag op.' : sore ? 'Je kunt trainen volgens schema.' : 'Vul dit in vóór je training. Het schema houdt er rekening mee.'}</p></section>
   <section class="card"><h2>${over ? 'Niveau tot je volgende cyclus' : 'Doel in week ' + w}${ph[4] ? ' · herstelweek' : ''}</h2><div class="nut" style="padding:0"><span>Kracht</span><span>${ph[1]} sets van ${ph[2]}</span><span>Overhouden</span><span>${ph[3]} herhalingen</span></div>${cr ? `<p class="note" style="margin:10px 0 0">Conditie: ${runText(cr)}. ${talkText(cr)}</p>` : ''}<p class="note" style="margin:10px 0 0">Stop bij pijn op de borst, duizeligheid of ongewone benauwdheid en laat dat direct beoordelen.</p></section>
@@ -538,8 +565,8 @@ function shSession(s) {
       <div class="small muted">${[e.pat && PAT[e.pat] ? PAT[e.pat][0] : '', e.rest ? 'rust ' + e.rest + ' sec' : '', e.note ? esc(e.note) : ''].filter(Boolean).join(' · ')}</div>
       ${e.first && !l.done ? '<div class="small" style="font-weight:600">Eerste keer: kies een gewicht waarbij je 4 herhalingen overhoudt.</div>' : ''}
       ${e.prev && e.prev.length ? `<div class="small muted">Vorige keer: ${e.prev.map((p) => (p.kg ? nf1.format(p.kg) + ' kg × ' : '') + nf0.format(p.r)).join(', ')}</div>` : ''}
-      ${e.up && !l.done ? '<div class="upbox">Vorige keer alles gehaald: klaar voor een zwaardere stap.</div>' : ''}
-      ${e.sets.map((q, j) => `<div class="setr"><span class="small muted">Set ${j + 1}</span><label><input class="inp" inputmode="decimal" data-in="setKg" data-i="${i}" data-j="${j}" value="${q.kg == null ? '' : esc(nf2.format(q.kg))}" placeholder="0" aria-label="${esc(e.name)}, set ${j + 1}, gewicht"><i>kg</i></label><label><input class="inp" inputmode="numeric" data-in="setR" data-i="${i}" data-j="${j}" value="${q.r == null ? '' : esc(q.r)}" placeholder="${topRep(e.reps) || ''}" aria-label="${esc(e.name)}, set ${j + 1}, ${unitS(e.unit)}"><i>${unitS(e.unit)}</i></label><button class="tick ${q.ok ? 'on' : ''}" data-a="setOk" data-i="${i}" data-j="${j}" aria-label="${esc(e.name)}, set ${j + 1} gedaan" aria-pressed="${q.ok}">${ICON.check}</button></div>`).join('')}
+      ${e.up && !l.done ? `<div class="upbox">Vorige keer alles gehaald: ${e.nokg ? 'maak de oefening iets zwaarder, bijvoorbeeld door schuiner te hangen' : 'klaar voor een zwaardere stap'}.</div>` : ''}
+      ${e.sets.map((q, j) => `<div class="setr ${e.nokg ? 'nokg' : ''}"><span class="small muted">Set ${j + 1}</span>${e.nokg ? '' : `<label><input class="inp" inputmode="decimal" data-in="setKg" data-i="${i}" data-j="${j}" value="${q.kg == null ? '' : esc(nf2.format(q.kg))}" placeholder="0" aria-label="${esc(e.name)}, set ${j + 1}, gewicht"><i>kg</i></label>`}<label><input class="inp" inputmode="numeric" data-in="setR" data-i="${i}" data-j="${j}" value="${q.r == null ? '' : esc(q.r)}" placeholder="${topRep(e.reps) || ''}" aria-label="${esc(e.name)}, set ${j + 1}, ${unitS(e.unit)}"><i>${unitS(e.unit)}</i></label><button class="tick ${q.ok ? 'on' : ''}" data-a="setOk" data-i="${i}" data-j="${j}" aria-label="${esc(e.name)}, set ${j + 1} gedaan" aria-pressed="${q.ok}">${ICON.check}</button></div>`).join('')}
       ${l.done ? '' : `<button class="linkbtn" data-a="swapSess" data-i="${i}">Andere oefening</button>`}</div>`).join('');
   let main = '';
   if (l.type === 'vrij') main = `<div class="field"><span class="lbl">Activiteit</span><div class="pills">${FREE.map((f) => `<button class="pill ${l.name === f ? 'on' : ''}" data-a="freeName" data-v="${f}" aria-pressed="${l.name === f}">${f}</button>`).join('')}</div></div>`;
@@ -563,16 +590,16 @@ function shSwap(s) {
     ${s.add ? '' : `<div class="exc"><span class="small muted">In plaats van</span><b style="font-size:17px">${esc(s.ex.name)}</b><span class="small muted">${pat ? PAT[pat][0] + ': ' + PAT[pat][1] : ''}</span></div>`}
     ${s.add || !pat ? `<div class="field"><span class="lbl">Wat wil je trainen?</span><div class="pills">${Object.entries(PAT).map(([k, v]) => `<button class="pill ${pat === k ? 'on' : ''}" data-a="swPat" data-v="${k}" aria-pressed="${pat === k}">${v[0]}</button>`).join('')}</div></div>` : ''}
     ${s.from === 'sess' ? `<div class="field"><span class="lbl">Wisselen</span>${segHtml([['nu', 'Alleen nu'], ['steeds', 'Voortaan'], ['nooit', 'Nooit meer']], s.scope, 'swScope', 'Wisselen')}<p class="note" style="margin:4px 0 0">${{ nu: 'Alleen voor deze keer, bijvoorbeeld als het apparaat bezet is.', steeds: 'Vervangt de oefening ook in je volgende keren van deze training.', nooit: 'Zet ' + esc(s.ex.name) + ' uit en vervangt de oefening in al je trainingen.' }[s.scope]}</p></div>` : ''}
-    <div class="field"><span class="lbl">Waar</span>${segHtml([['t', 'Thuis'], ['g', 'Sportschool']], s.place, 'swPlace', 'Waar')}</div>
-    <div class="field"><span class="lbl">${s.add ? 'Oefeningen' : 'Traint dezelfde spiergroepen'}</span><div class="list">${list.map((x) => `<button class="row" data-a="swPick" data-k="${esc(x.name)}"><span class="t"><div>${esc(x.name)}</div><div>${esc(x.mus || PAT[x.pat][1])}</div></span>${ICON.plus}</button>`).join('') || '<div class="empty">Geen andere oefeningen. Kies een andere plek of voeg zelf een oefening toe.</div>'}</div></div>
+    <div class="field"><span class="lbl">Materiaal</span>${segHtml(SRC, s.place, 'swPlace', 'Materiaal')}</div>
+    <div class="field"><span class="lbl">${s.add ? 'Oefeningen' : 'Traint dezelfde spiergroepen'}</span><div class="list">${list.map((x) => `<button class="row" data-a="swPick" data-k="${esc(x.name)}"><span class="t"><div>${esc(x.name)}</div><div>${esc(x.mus || PAT[x.pat][1])}</div></span>${ICON.plus}</button>`).join('') || '<div class="empty">Geen andere oefeningen met dit materiaal. Kies ander materiaal of voeg zelf een oefening toe.</div>'}</div></div>
     ${pat ? `<div class="field"><label for="ownex">Eigen oefening voor ${PAT[pat][1]}</label><input class="inp" id="ownex" data-in="ownEx" value="${esc(s.own || '')}" placeholder="Naam van de oefening" autocomplete="off"><button class="btn sec" data-a="swOwn">Eigen oefening gebruiken</button></div>` : ''}` };
 }
 // Oefeningen aan- of uitzetten
 function shLib(s) {
   const no = new Set(S.sport.avoid.map(norm));
   return { title: 'Oefeningen', body: `<p class="note" style="margin:0">Zet uit wat je niet fijn vindt. De oefening wordt dan overal vervangen door een alternatief voor dezelfde spiergroepen.</p>
-    ${segHtml([['t', 'Thuis'], ['g', 'Sportschool']], s.place, 'libPlace', 'Waar')}
-    ${Object.entries(PAT).map(([p, v]) => `<div class="field"><span class="lbl">${v[0]}: ${v[1]}</span><div class="list">${allEx().filter((x) => x.pat === p && (x.place === 'b' || x.place === s.place)).map((x) => { const off = no.has(norm(x.name)); return `<button class="row" data-a="libTog" data-k="${esc(x.name)}" aria-pressed="${!off}"><span class="tick ${off ? '' : 'on'}">${ICON.check}</span><span class="t"><div>${esc(x.name)}</div><div>${esc(x.mus || v[1])}</div></span></button>`; }).join('')}</div></div>`).join('')}` };
+    ${segHtml(SRC, s.place, 'libPlace', 'Materiaal')}
+    ${Object.entries(PAT).map(([p, v]) => `<div class="field"><span class="lbl">${v[0]}: ${v[1]}</span><div class="list">${allEx().filter((x) => x.pat === p && inSrc(x, s.place)).map((x) => { const off = no.has(norm(x.name)); return `<button class="row" data-a="libTog" data-k="${esc(x.name)}" aria-pressed="${!off}"><span class="tick ${off ? '' : 'on'}">${ICON.check}</span><span class="t"><div>${esc(x.name)}</div><div>${esc(x.mus || v[1])}</div></span></button>`; }).join('')}</div></div>`).join('')}` };
 }
 // Volgende cyclus kiezen
 function cycleStats() {
@@ -625,7 +652,7 @@ function shTraining(s) {
   return { title: s.id ? 'Training aanpassen' : 'Nieuwe training', right: '<button data-a="saveTraining" style="font-weight:600">Bewaar</button>', body: `
     <div class="field"><label for="tname">Naam</label><input class="inp" id="tname" data-in="tname" value="${esc(d.name)}" placeholder="bijv. Sportschool C" autocomplete="off"></div>
     <div class="field"><span class="lbl">Soort</span>${segHtml([['kracht', 'Kracht'], ['conditie', 'Conditie']], d.type, 'ttype', 'Soort')}</div>
-    <div class="field"><span class="lbl">Waar</span>${segHtml([['t', 'Thuis'], ['g', 'Sportschool']], d.place || 't', 'tplace', 'Waar')}</div>
+    <div class="field"><span class="lbl">Materiaal</span>${segHtml(SRC, srcOf(d), 'tplace', 'Materiaal')}</div>
     ${d.type === 'conditie' ? '<p class="note" style="margin:0">De intervallen bouwen per week op volgens het schema. Oefeningen hieronder zijn een circuit na afloop.</p>' : ''}
     <p class="note" style="margin:0">Laat sets en herhalingen leeg om de opbouw per week te volgen.</p>
     ${d.ex.map((e, i) => `<div class="exc"><div class="setx"><input class="inp" data-in="exf" data-k="name" data-i="${i}" value="${esc(e.name)}" placeholder="Oefening" aria-label="Naam oefening ${i + 1}" autocomplete="off"><button class="mini" data-a="exMove" data-i="${i}" data-n="-1" aria-label="Omhoog" ${i ? '' : 'disabled'}>↑</button><button class="mini" data-a="exMove" data-i="${i}" data-n="1" aria-label="Omlaag" ${i < d.ex.length - 1 ? '' : 'disabled'}>↓</button><button class="mini" data-a="exDel" data-i="${i}" aria-label="Oefening verwijderen" style="color:var(--redI)">×</button></div>
@@ -643,7 +670,8 @@ const SA = {
     const n = +d.v, sp = S.sport; if (n === sp.gym) return; const old = { plan: sp.plan.slice(), gym: sp.gym }; applyMix(sp, n); save(); render();
     toast('Je week is opnieuw ingedeeld', () => { Object.assign(S.sport, old); save(); render(); });
   },
-  openLib: () => openSheet(newSheet({ type: 'exlib', place: S.sport.gym ? 'g' : 't' })),
+  homeN: (d) => { if (S.sport.home === d.v) return; S.sport.home = d.v; applyMix(S.sport, S.sport.gym); save(); render(); },
+  openLib: () => openSheet(newSheet({ type: 'exlib', place: S.sport.gym > 1 ? 'g' : 'kb' })),
   libPlace: (d) => { cur().place = d.v; renderSheet(); },
   libTog: (d) => {
     const sp = S.sport, i = sp.avoid.findIndex((x) => norm(x) === norm(d.k));
@@ -651,15 +679,15 @@ const SA = {
     else { sp.avoid.push(d.k); toast(dropEx(sp, d.k) ? 'Uitgezet. Er is geen alternatief over, dus de oefening blijft staan' : d.k + ' uitgezet en overal vervangen'); }
     save(); render(); rerenderKeep();
   },
-  tplace: (d) => { cur().draft.place = d.v; rerenderKeep(); },
-  swapDraft: (d) => { const s = cur(), i = +d.i; openSheet(newSheet({ type: 'swap', from: 'draft', i, ex: s.draft.ex[i], place: s.draft.place || 't', taken: s.draft.ex.map((e) => e.name), own: '' })); },
-  swapSess: (d) => { const s = cur(), i = +d.i; openSheet(newSheet({ type: 'swap', from: 'sess', i, ex: s.l.ex[i], place: s.l.place || 't', taken: s.l.ex.map((e) => e.name), scope: 'nu', own: '' })); },
+  tplace: (d) => { const t = cur().draft; t.place = d.v === 'g' ? 'g' : 't'; t.gear = d.v === 'g' ? '' : d.v; rerenderKeep(); },
+  swapDraft: (d) => { const s = cur(), i = +d.i; openSheet(newSheet({ type: 'swap', from: 'draft', i, ex: s.draft.ex[i], place: srcOf(s.draft), taken: s.draft.ex.map((e) => e.name), own: '' })); },
+  swapSess: (d) => { const s = cur(), i = +d.i; openSheet(newSheet({ type: 'swap', from: 'sess', i, ex: s.l.ex[i], place: srcOf(s.l), taken: s.l.ex.map((e) => e.name), scope: 'nu', own: '' })); },
   swPat: (d) => { const s = cur(); if (s.add) s.pat = d.v; else s.ex.pat = d.v; rerenderKeep(); },
   swPlace: (d) => { cur().place = d.v; rerenderKeep(); },
   swScope: (d) => { cur().scope = d.v; rerenderKeep(); },
   swOwn: () => {
     const s = cur(), name = (s.own || '').trim(); if (!name) { toast('Vul een naam in'); return; }
-    if (!libOf(name)) { S.sport.own.push({ name, pat: s.add ? s.pat : patOf(s.ex), place: s.place, mus: '', note: '', unit: 'reps', reps: '', kg: '' }); save(); }
+    if (!libOf(name)) { S.sport.own.push({ name, pat: s.add ? s.pat : patOf(s.ex), place: s.place === 'bw' ? 'b' : s.place, mus: '', note: '', unit: 'reps', reps: '', kg: '' }); save(); }
     SA.swPick({ k: libOf(name).name });
   },
   swPick: async (d) => {
@@ -715,7 +743,7 @@ const SA = {
   editTraining: (d) => { const t = training(d.k); if (t) openSheet(newSheet({ type: 'training', id: t.id, draft: JSON.parse(JSON.stringify(t)) })); },
   addTraining: () => openSheet(newSheet({ type: 'training', id: null, draft: { name: '', type: 'kracht', ex: [] }, focus: 'tname' })),
   ttype: (d) => { cur().draft.type = d.v; rerenderKeep(); },
-  exAdd: () => openSheet(newSheet({ type: 'swap', add: true, place: cur().draft.place || 't', pat: 'benen', own: '' })),
+  exAdd: () => openSheet(newSheet({ type: 'swap', add: true, place: srcOf(cur().draft), taken: cur().draft.ex.map((e) => e.name), pat: 'benen', own: '' })),
   exDel: (d) => { cur().draft.ex.splice(+d.i, 1); rerenderKeep(); },
   exMove: (d) => { const x = cur().draft.ex, i = +d.i, j = i + +d.n; if (j < 0 || j >= x.length) return; [x[i], x[j]] = [x[j], x[i]]; rerenderKeep(); },
   saveTraining: () => {
@@ -847,6 +875,8 @@ const WA = {
     toast('Dagdoel is nu ' + fmt(S.goals.kcal) + ' kcal', () => { S.goals = old.goals; S.body.adj = old.adj; save(); render(); });
   },
   advKeep: () => { S.body.adj = addDays(dkey(new Date()), 1); save(); render(); toast('Over drie metingen kijkt de app opnieuw'); },
+  openMacro: (d) => openSheet(newSheet({ type: 'macro', m: d.v })),
+  macroSet: (d) => { cur().m = d.v; renderSheet(); },
   openSources: () => openSheet(newSheet({ type: 'bronnen' }))
 };
 /* ---------- Opslag ---------- */
@@ -858,9 +888,10 @@ try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}'
 function upgrade() { if (!Array.isArray(S.rules)) S.rules = defaultRules(); if (!S.lastPor) S.lastPor = {};
   const d = defaultSport(), sp = S.sport && typeof S.sport === 'object' ? S.sport : {};
   S.sport = Object.assign(d, sp);
-  if (sp.trainings && sp.v !== 2) { S.sport.v = 2; const own = sp.trainings.filter((t) => !['A', 'B', 'C', 'GA', 'GB'].includes(t.id)); S.sport.trainings = sysTrainings().filter((t) => WEEKMIX[0].includes(t.id)).concat(own); S.sport.plan = sp.plan.map((p) => (p === 'GA' ? 'A' : p === 'GB' ? 'B' : p)); if (sp.next) delete sp.next.place; }
+  const mig = !!sp.trainings && sp.v !== 3; if (sp.trainings && (sp.v || 0) < 2) { const own = sp.trainings.filter((t) => !['A', 'B', 'C', 'GA', 'GB'].includes(t.id)); S.sport.trainings = sysTrainings().filter((t) => WEEKMIX[0].includes(t.id)).concat(own); S.sport.plan = sp.plan.map((p) => (p === 'GA' ? 'A' : p === 'GB' ? 'B' : p)); if (sp.next) delete sp.next.place; }
   S.body = Object.assign({ day: 6, goal: null, log: {}, skip: null, adj: null }, S.body && typeof S.body === 'object' ? S.body : {}); if (!S.body.log || typeof S.body.log !== 'object') S.body.log = {};
   ['own', 'avoid'].forEach((q) => { if (!Array.isArray(S.sport[q])) S.sport[q] = []; }); if (![0, 1, 2, 3].includes(S.sport.gym)) S.sport.gym = 0;
+  if (mig) { const nw = sysTrainings(); S.sport.trainings = S.sport.trainings.map((t) => (t.id === 'A' || t.id === 'B' ? nw.find((x) => x.id === t.id) : t)); ['A', 'B'].forEach((id) => { if (S.sport.plan.includes(id) && !training(id)) S.sport.trainings.push(nw.find((x) => x.id === id)); }); if (S.sport.gym === 1 && S.sport.plan.includes('B')) S.sport.home = 'B'; S.sport.avoid.forEach((a) => dropEx(S.sport, a)); S.sport.v = 3; }
   if (!Array.isArray(S.sport.plan) || S.sport.plan.length !== 7) S.sport.plan = defaultSport().plan;
   if (!Array.isArray(S.sport.log)) S.sport.log = []; if (!Array.isArray(S.sport.trainings)) S.sport.trainings = defaultSport().trainings; if (!S.sport.sore) S.sport.sore = {}; if (!Array.isArray(S.sport.past)) S.sport.past = []; if (!PROGRAMS[S.sport.kind]) S.sport.kind = 'basis'; if (S.sport.next && !PROGRAMS[S.sport.next.kind]) S.sport.next = null;
   RULE_CACHE = new Map(); }
@@ -1117,7 +1148,7 @@ function vVandaag() {
   const dayPlan = 'trainingen deze week<br>' + (S.sport.log.some((l) => l.done && l.type !== 'vrij' && l.date === k) ? 'Training gedaan' : pt ? 'Gepland: ' + esc(pt.name) : S.sport.start ? 'Rustdag' : 'Kies een startdatum');
   const macro = (name, key) => {
     const M = MACRO[key]; const v = T.vec[I[key]] || 0; const g = G[key]; const d = g - v;
-    return `<div class="macro" style="--mring:${M.ring}"><div class="ml">${name}</div><div class="mring">${ring(v, g, 36, 9, 84, M.ring, M.track)}<div class="mv">${nf0.format(Math.abs(d))} g</div></div><div class="tiny">${d < 0 ? 'boven doel van ' + fmt(g) + ' g' : 'over van ' + fmt(g) + ' g'}</div></div>`;
+    return `<button class="macro" data-a="openMacro" data-v="${key}" aria-label="${name}: ${nf0.format(v)} van ${fmt(g)} gram. Toon per product" style="--mring:${M.ring}"><div class="ml">${name}</div><div class="mring">${ring(v, g, 36, 9, 84, M.ring, M.track)}<div class="mv">${nf0.format(Math.abs(d))} g</div></div><div class="tiny">${d < 0 ? 'boven doel van ' + fmt(g) + ' g' : 'over van ' + fmt(g) + ' g'}</div></button>`;
   };
   const backupNote = (() => {
     const n = Object.keys(S.days).length; if (n < 3) return '';
@@ -1158,6 +1189,27 @@ function vVandaag() {
     </section>
     <section class="card" aria-label="Dagverloop"><h2>Dagverloop</h2>${stations}</section>
     <div class="ver">Health App v${VERSION}</div>`;
+}
+// Ingrediënten van één portie: naam, hoeveelheid, eenheid en kcal, koolhydraten, eiwit, vet
+const ingOf = (r) => r.ing.map((g) => ({ n: g.name, g: g.g / Math.max(r.portions || 1, 0.5), u: g.unit || 'g', vec: g.vec.slice(0, 4) }));
+function entryIng(e) {
+  if (e.ing) return { list: e.ing }; if (e.unit !== 'portie') return null;
+  const r = S.recipes[e.key]; if (!r) return { gone: true };
+  const now = recipeTotals(r).per; const same = [0, 1, 2, 3].every((i) => Math.abs((now[i] || 0) - (e.vec[i] || 0)) <= Math.max(0.5, (e.vec[i] || 0) * 0.01));
+  return same ? { list: ingOf(r) } : { gone: true };
+}
+// Herkomst van een macro: wat elk gegeten item bijdraagt, recepten uitgesplitst naar product
+const MSRC = [['k', 'Koolhydr.', 'koolhydraten'], ['e', 'Eiwit', 'eiwit'], ['v', 'Vet', 'vet'], ['kcal', 'Kcal', 'energie']];
+function shMacro(s) {
+  const m = s.m, u = m === 'kcal' ? 'kcal' : 'g', idx = I[m], word = MSRC.find((x) => x[0] === m)[2], col = m === 'kcal' ? '#0F172A' : MACRO[m].ring, g = S.goals[m];
+  const its = entries(UI.date).map((e) => ({ e, v: e.vec[idx] == null ? null : e.vec[idx] * factor(e.unit, e.amt) })).sort((a, b) => (b.v == null ? -1 : b.v) - (a.v == null ? -1 : a.v));
+  const tot = its.reduce((a, x) => a + (x.v || 0), 0), max = its.length ? its[0].v || 0 : 0;
+  return { title: 'Per product', top: segHtml(MSRC.map(([k, l]) => [k, l]), m, 'macroSet', 'Voedingswaarde'), body: `
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="big">${fmt(tot, u)}</span><span class="small muted">${esc(dayTitle(UI.date))} · doel ${fmt(g, u)}</span></div>
+    <div class="list">${its.map(({ e, v }) => { const q = entryIng(e); const val = (x) => (x == null ? 'onbekend' : fmt(x, u)); const pct = (x) => (x == null || !tot ? '' : Math.round(x / tot * 100) + '%');
+      const ing = q && q.list ? q.list.map((g) => ({ g, a: g.g * e.amt, v: g.vec[idx] == null ? null : g.vec[idx] * g.g * e.amt / 100 })).sort((a, b) => (b.v == null ? -1 : b.v) - (a.v == null ? -1 : a.v)) : null;
+      return `<div class="${q ? 'rgrp' : ''}"><button class="row src" data-a="edit" data-id="${esc(e.id)}"><span class="t"><div>${esc(e.name)}</div><div>${q ? 'Recept · ' : ''}${esc(MOML[e.m])} · ${esc(amountText(e))}</div><span class="kbar"><i style="width:${max > 0 && v ? Math.max(2, Math.round(v / max * 100)) : 0}%;background:${col}"></i></span></span><span class="n" style="text-align:right">${val(v)}<br><span class="small muted" style="font-weight:500">${pct(v)}</span></span></button>${ing ? `<div class="ings">${ing.map((x) => `<span>${esc(x.g.n)} <span class="muted">${nf0.format(x.a)} ${esc(x.g.u)}</span></span><b>${val(x.v)}</b><span class="muted">${pct(x.v)}</span>`).join('')}</div>` : q ? '<div class="ings"><span class="muted" style="grid-column:1/-1">Dit recept is na het loggen gewijzigd of verwijderd. Daarom is alleen het totaal bekend.</span></div>' : ''}</div>`; }).join('') || '<div class="empty">Nog niets gelogd op deze dag.</div>'}</div>
+    ${its.length ? `<p class="note" style="margin:0">Het percentage is het aandeel in je ${word} van deze dag. Tik op een item om de hoeveelheid aan te passen.</p>` : ''}` };
 }
 function nutTable(vec, part, note) {
   return `<div class="nut">${EXTRA.map(([l, k, u]) => `<span>${l}</span><span>${extraPart(part, k) && extraVal(vec, k) != null ? '≥ ' : ''}${fmt(extraVal(vec, k), u)}</span>`).join('')}</div>${note ? `<p class="note" style="margin:10px 4px 0">${note}</p>` : ''}`;
@@ -1241,7 +1293,7 @@ function renderSheet() {
   if (!stack.length) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const s = stack[stack.length - 1];
-  const r = s.type === 'search' ? shSearch(s) : s.type === 'detail' ? shDetail(s) : s.type === 'recipe' ? shRecipe(s) : s.type === 'product' ? shProduct(s) : s.type === 'rules' ? shRules(s) : s.type === 'session' ? shSession(s) : s.type === 'schema' ? shSchema() : s.type === 'cycle' ? shCycle(s) : s.type === 'swap' ? shSwap(s) : s.type === 'exlib' ? shLib(s) : s.type === 'weigh' ? shWeigh(s) : s.type === 'bronnen' ? shSources() : s.type === 'training' ? shTraining(s) : shPortions(s);
+  const r = s.type === 'search' ? shSearch(s) : s.type === 'detail' ? shDetail(s) : s.type === 'recipe' ? shRecipe(s) : s.type === 'product' ? shProduct(s) : s.type === 'rules' ? shRules(s) : s.type === 'session' ? shSession(s) : s.type === 'schema' ? shSchema() : s.type === 'cycle' ? shCycle(s) : s.type === 'swap' ? shSwap(s) : s.type === 'exlib' ? shLib(s) : s.type === 'weigh' ? shWeigh(s) : s.type === 'macro' ? shMacro(s) : s.type === 'bronnen' ? shSources() : s.type === 'training' ? shTraining(s) : shPortions(s);
   const sameSheet = el.dataset.sid === String(s.sid);
   el.dataset.sid = s.sid;
   el.innerHTML = `<div class="overlay" data-a="overlay" ${sameSheet ? 'style="animation:none"' : ''}><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}" ${sameSheet ? 'style="animation:none"' : ''}>
@@ -1477,6 +1529,7 @@ function commitDetail(s) {
   }
   const e = Object.assign({ id: nid('e'), key: p.key, name: p.name, group: p.group, m: s.m, amt, unit: p.unit === 'portie' ? 'portie' : p.unit }, snapshot(p));
   if (por) e.por = por;
+  if (p.src === 'recept') e.ing = ingOf(S.recipes[p.key]);
   const day = UI.date; (S.days[day] = S.days[day] || []).push(e);
   save(); closeAll(); render();
   toast('Toegevoegd aan ' + MOML[s.m], () => { S.days[day] = entries(day).filter((x) => x.id !== e.id); if (!S.days[day].length) delete S.days[day]; save(); render(); });
